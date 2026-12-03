@@ -101,5 +101,5 @@ export const useProjectsStore = defineStore('projects', () => {
   sync.onFlushed(() => void refresh())
   onWipe(reset)
 
-  return { items, sorted, active, syncedAt, loaded, syncing, error, load, refresh, find, ofClient, pendingNotes, addNote, reset }
+  return { items, sorted, active, syncedAt, loaded, syncing, error, allowed, load, refresh, find, ofClient, pendingNotes, addNote, reset }
 })

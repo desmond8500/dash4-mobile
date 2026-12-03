@@ -5,6 +5,7 @@ import { useViewMode } from '@/composables/useViewMode'
 import { markdownToText } from '@dash4/shared'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   IonBackButton,
   IonButton,
@@ -18,6 +19,8 @@ import {
   IonListHeader,
   IonNote,
   IonPage,
+  IonSegment,
+  IonSegmentButton,
   IonText,
   IonTitle,
   IonToolbar,
@@ -41,6 +44,9 @@ import QuoteList from '@/components/QuoteList.vue'
 import InvoiceList from '@/components/InvoiceList.vue'
 import { useInvoicesStore } from '@/stores/invoices'
 import { useQuotesStore } from '@/stores/quotes'
+import { useSiteSurveysStore } from '@/stores/siteSurveys'
+import { surveyItemCount } from '@dash4/shared'
+import { TAB_SLUGS, clientTabs, tabFromSlug, type ClientTab } from '@/utils/clientTabs'
 
 const props = defineProps<{ id: string }>()
 const contactsView = useViewMode('contacts')
@@ -71,7 +77,38 @@ function contactEmails(contact: Contact): string[] {
   return [contact.email, ...(contact.emails ?? []).map((e) => e.address)].filter((v): v is string => !!v)
 }
 
+const route = useRoute()
+const router = useRouter()
+const surveys = useSiteSurveysStore()
+const clientSurveys = computed(() => surveys.list.filter((s) => s.client_id === clientId.value))
+
+const tabs = computed(() =>
+  clientTabs(
+    {
+      projects: projects.allowed(),
+      quotes: quotes.allowed(),
+      invoices: invoices.allowed(),
+      requests: auth.canAny(['client_requests.view', 'client_requests.view.own', 'client_requests.create']),
+      surveys: surveys.allowed(),
+    },
+    {
+      contacts: contacts.value.length + pendingContacts.value.length,
+      projects: clientProjects.value.length,
+      quotes: clientQuotes.value.length,
+      invoices: clientInvoices.value.length,
+      requests: clientRequests.value.length,
+      surveys: clientSurveys.value.length,
+    },
+  ),
+)
+// Onglet gardé dans l'adresse (`?onglet=devis`) : le retour depuis un devis rouvre le bon onglet
+const tab = computed<ClientTab>({
+  get: () => tabFromSlug(route.query.onglet, tabs.value),
+  set: (value) => void router.replace({ query: { ...route.query, onglet: value === 'info' ? undefined : TAB_SLUGS[value] } }),
+})
+
 onMounted(() => {
+  void surveys.load()
   void store.load()
   void requests.load()
   void projects.load()
@@ -89,6 +126,13 @@ onMounted(() => {
         </IonButtons>
         <IonTitle>{{ client?.name ?? 'Client' }}</IonTitle>
       </IonToolbar>
+      <IonToolbar v-if="client">
+        <IonSegment :value="tab" scrollable @ion-change="(e) => (tab = e.detail.value as ClientTab)">
+          <IonSegmentButton v-for="t in tabs" :key="t.value" :value="t.value">
+            <IonLabel>{{ t.label }}<span v-if="t.count" class="count">{{ t.count }}</span></IonLabel>
+          </IonSegmentButton>
+        </IonSegment>
+      </IonToolbar>
     </IonHeader>
 
     <IonContent>
@@ -97,7 +141,7 @@ onMounted(() => {
       </div>
 
       <template v-else>
-        <IonList inset>
+        <IonList v-if="tab === 'info'" inset>
           <IonItem>
             <ClientLogo slot="start" :name="client.name" :url="client.logo_url" :size="56" />
             <IonLabel>
@@ -124,10 +168,16 @@ onMounted(() => {
           </IonItem>
         </IonList>
 
-        <QuoteList :quotes="clientQuotes" />
-        <InvoiceList :invoices="clientInvoices" />
-
-        <IonList v-if="clientProjects.length" inset>
+        <template v-if="tab === 'quotes'">
+          <QuoteList :quotes="clientQuotes" />
+          <p v-if="!clientQuotes.length" class="empty">Aucun devis pour ce client.</p>
+        </template>
+        <template v-if="tab === 'invoices'">
+          <InvoiceList :invoices="clientInvoices" />
+          <p v-if="!clientInvoices.length" class="empty">Aucune facture pour ce client.</p>
+        </template>
+        <p v-if="tab === 'projects' && !clientProjects.length" class="empty">Aucun projet pour ce client.</p>
+        <IonList v-if="tab === 'projects' && clientProjects.length" inset>
           <IonListHeader><IonLabel>Projets</IonLabel></IonListHeader>
           <IonItem v-for="p in clientProjects" :key="p.id" :router-link="{ name: 'project', params: { id: p.id } }" detail>
             <IonLabel>
@@ -137,7 +187,7 @@ onMounted(() => {
           </IonItem>
         </IonList>
 
-        <IonList v-if="auth.canAny(['client_requests.view', 'client_requests.create'])" inset>
+        <IonList v-if="tab === 'requests'" inset>
           <IonListHeader>
             <IonLabel>Demandes</IonLabel>
             <IonButton
@@ -164,7 +214,20 @@ onMounted(() => {
           </IonItem>
         </IonList>
 
-        <IonList inset>
+        <IonList v-if="tab === 'surveys'" inset>
+          <IonItem v-for="v in clientSurveys" :key="v.uuid" :router-link="`/visites/${v.uuid}`" detail>
+            <IonLabel class="ion-text-wrap">
+              <h3>{{ v.title }}</h3>
+              <p>
+                {{ v.visited_at ? new Date(`${v.visited_at}T12:00:00`).toLocaleDateString('fr-FR') : '' }} · {{ surveyItemCount(v.nodes) }} ligne(s)<template v-if="v.quote"> · devis {{ v.quote.number }}</template>
+              </p>
+            </IonLabel>
+          </IonItem>
+          <IonItem v-if="!clientSurveys.length">
+            <IonLabel color="medium">Aucune visite de chantier.</IonLabel>
+          </IonItem>
+        </IonList>
+        <IonList v-if="tab === 'contacts'" inset>
           <IonListHeader>
             <IonLabel>Contacts</IonLabel>
             <ViewModeButton v-if="contacts.length" v-model="contactsView" />
@@ -236,6 +299,19 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.count {
+  margin-left: 0.35rem;
+  padding: 0 0.4rem;
+  border-radius: 0.6rem;
+  font-size: 0.75em;
+  background: var(--ion-color-light-shade, #d7d8da);
+  color: var(--ion-text-color);
+}
+.empty {
+  text-align: center;
+  color: var(--ion-color-medium);
+  padding: 1rem;
+}
 .notes {
   white-space: pre-line;
 }
