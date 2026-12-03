@@ -2,6 +2,7 @@
 import LinkedContacts from '@/components/LinkedContacts.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   IonBackButton,
   IonBadge,
@@ -16,6 +17,8 @@ import {
   IonListHeader,
   IonNote,
   IonPage,
+  IonSegment,
+  IonSegmentButton,
   IonSpinner,
   IonText,
   IonTextarea,
@@ -26,6 +29,8 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import CommentsSection from '@/components/CommentsSection.vue'
 import {
+  addCircleOutline,
+  cloudOfflineOutline,
   cloudUploadOutline,
   documentOutline,
   linkOutline,
@@ -39,6 +44,11 @@ import { useSyncStore } from '@/stores/sync'
 import ClientLogo from '@/components/ClientLogo.vue'
 import QuoteList from '@/components/QuoteList.vue'
 import { useQuotesStore } from '@/stores/quotes'
+import InvoiceList from '@/components/InvoiceList.vue'
+import { useInvoicesStore } from '@/stores/invoices'
+import { useJournalsStore } from '@/stores/journals'
+import { useTasksStore } from '@/stores/tasks'
+import { PROJECT_TAB_SLUGS, projectTabFromSlug, projectTabs, type ProjectTab } from '@/utils/projectTabs'
 import { directionsUrl, fileSize, periodLabel, projectStatusColor } from '@/utils/projects'
 
 const props = defineProps<{ id: string }>()
@@ -51,6 +61,36 @@ const project = computed(() => store.find(projectId.value))
 const pendingNotes = computed(() => store.pendingNotes(projectId.value))
 const quotes = useQuotesStore()
 const projectQuotes = computed(() => quotes.ofProject(projectId.value))
+const invoices = useInvoicesStore()
+const projectInvoices = computed(() => invoices.ofProject(projectId.value))
+const journals = useJournalsStore()
+const projectJournals = computed(() => journals.sorted.filter((j) => j.project_id === projectId.value))
+const pendingJournals = computed(() => journals.pending.filter((p) => Number(p.payload.project_id) === projectId.value))
+const tasks = useTasksStore()
+const projectTasks = computed(() => tasks.all.filter((t) => t.project_id === projectId.value))
+
+const currentRoute = useRoute()
+const router = useRouter()
+const tabs = computed(() =>
+  projectTabs(
+    { journals: journals.allowed(), tasks: tasks.allowed(), quotes: quotes.allowed(), invoices: invoices.allowed() },
+    {
+      notes: (project.value?.notes ?? []).length + pendingNotes.value.length,
+      journals: projectJournals.value.length + pendingJournals.value.length,
+      tasks: projectTasks.value.length,
+      quotes: projectQuotes.value.length,
+      invoices: projectInvoices.value.length,
+      documents: documents.value?.length ?? null,
+    },
+  ),
+)
+// Onglet gardé dans l'adresse (`?onglet=rapports`) : le retour depuis un rapport rouvre le bon onglet
+const tab = computed<ProjectTab>({
+  get: () => projectTabFromSlug(currentRoute.query.onglet, tabs.value),
+  set: (value) => void router.replace({ query: { ...currentRoute.query, onglet: value === 'info' ? undefined : PROJECT_TAB_SLUGS[value] } }),
+})
+const shortDate = (iso: string | null | undefined) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR') : '')
+
 const route = computed(() =>
   project.value ? directionsUrl(project.value.latitude, project.value.longitude, project.value.address) : null,
 )
@@ -109,6 +149,9 @@ onMounted(async () => {
   await store.load()
   if (project.value) void loadDocuments()
   void quotes.load().then(() => quotes.refresh()).catch(() => undefined)
+  void invoices.load().then(() => invoices.refresh()).catch(() => undefined)
+  void journals.load()
+  void tasks.load()
 })
 </script>
 
@@ -121,6 +164,13 @@ onMounted(async () => {
         </IonButtons>
         <IonTitle>{{ project?.name ?? 'Projet' }}</IonTitle>
       </IonToolbar>
+      <IonToolbar v-if="project">
+        <IonSegment :value="tab" scrollable @ion-change="(e) => (tab = e.detail.value as ProjectTab)">
+          <IonSegmentButton v-for="t in tabs" :key="t.value" :value="t.value">
+            <IonLabel>{{ t.label }}<span v-if="t.count" class="count">{{ t.count }}</span></IonLabel>
+          </IonSegmentButton>
+        </IonSegment>
+      </IonToolbar>
     </IonHeader>
 
     <IonContent>
@@ -129,7 +179,7 @@ onMounted(async () => {
       </div>
 
       <template v-else>
-        <IonList inset>
+        <IonList v-if="tab === 'info'" inset>
           <IonItem>
             <ClientLogo slot="start" :name="project.name" :url="project.logo_url" :size="56" />
             <IonLabel class="ion-text-wrap">
@@ -161,9 +211,64 @@ onMounted(async () => {
           </IonItem>
         </IonList>
 
-        <LinkedContacts type="projects" :id="project.id" />
+        <LinkedContacts v-if="tab === 'info'" type="projects" :id="project.id" />
 
-        <IonList inset>
+        <IonList v-if="tab === 'info' && (project.links ?? []).length" inset>
+          <IonListHeader><IonLabel>Liens</IonLabel></IonListHeader>
+          <IonItem v-for="link in project.links" :key="link.id" :href="link.url" target="_blank" rel="noopener noreferrer" detail>
+            <IonIcon slot="start" :icon="linkOutline" aria-hidden="true" />
+            <IonLabel class="ion-text-wrap">{{ link.label || link.url }}</IonLabel>
+          </IonItem>
+        </IonList>
+
+        <IonList v-if="tab === 'journals'" inset>
+          <IonListHeader>
+            <IonLabel>Rapports d'intervention</IonLabel>
+            <IonButton v-if="auth.can('journals.create')" :router-link="{ name: 'journal-new', query: { project_id: project.id } }">
+              <IonIcon slot="start" :icon="addCircleOutline" />
+              Nouveau
+            </IonButton>
+          </IonListHeader>
+          <IonItem v-for="p in pendingJournals" :key="p.id">
+            <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" aria-hidden="true" />
+            <IonLabel class="ion-text-wrap">
+              <h3>{{ p.payload.title }}</h3>
+              <p>
+                <IonText v-if="p.lastError" color="danger">{{ p.lastError }}</IonText>
+                <template v-else>En attente d'envoi</template>
+              </p>
+            </IonLabel>
+          </IonItem>
+          <IonItem v-for="j in projectJournals" :key="j.id" :router-link="{ name: 'journal', params: { id: j.id } }" detail>
+            <IonLabel class="ion-text-wrap">
+              <h3>{{ j.title }}</h3>
+              <p>{{ shortDate(j.date) }}</p>
+            </IonLabel>
+            <IonBadge slot="end" color="medium">{{ j.type.label }}</IonBadge>
+          </IonItem>
+          <IonItem v-if="!projectJournals.length && !pendingJournals.length">
+            <IonLabel color="medium" class="ion-text-wrap">Aucun rapport. Touchez « Nouveau » pour noter une intervention sur ce projet, même sans réseau.</IonLabel>
+          </IonItem>
+        </IonList>
+
+        <IonList v-if="tab === 'tasks'" inset>
+          <IonItem v-for="t in projectTasks" :key="t.id" :router-link="{ name: 'task', params: { id: t.id } }" detail>
+            <IonLabel class="ion-text-wrap">
+              <h3>{{ t.title }}</h3>
+              <p>{{ [t.status.label, shortDate(t.due_date)].filter(Boolean).join(' · ') }}</p>
+            </IonLabel>
+          </IonItem>
+          <IonItem v-if="!projectTasks.length">
+            <IonLabel color="medium">Aucune tâche sur ce projet.</IonLabel>
+          </IonItem>
+        </IonList>
+
+        <template v-if="tab === 'invoices'">
+          <InvoiceList :invoices="projectInvoices" />
+          <p v-if="!projectInvoices.length" class="empty">Aucune facture pour ce projet.</p>
+        </template>
+
+        <IonList v-if="tab === 'notes'" inset>
           <IonListHeader><IonLabel>Notes</IonLabel></IonListHeader>
           <template v-if="project.can_update">
             <IonItem>
@@ -195,17 +300,12 @@ onMounted(async () => {
           </IonItem>
         </IonList>
 
-        <QuoteList :quotes="projectQuotes" />
+        <template v-if="tab === 'quotes'">
+          <QuoteList :quotes="projectQuotes" />
+          <p v-if="!projectQuotes.length" class="empty">Aucun devis pour ce projet.</p>
+        </template>
 
-        <IonList v-if="(project.links ?? []).length" inset>
-          <IonListHeader><IonLabel>Liens</IonLabel></IonListHeader>
-          <IonItem v-for="link in project.links" :key="link.id" :href="link.url" target="_blank" rel="noopener noreferrer" detail>
-            <IonIcon slot="start" :icon="linkOutline" aria-hidden="true" />
-            <IonLabel class="ion-text-wrap">{{ link.label || link.url }}</IonLabel>
-          </IonItem>
-        </IonList>
-
-        <IonList inset>
+        <IonList v-if="tab === 'documents'" inset>
           <IonListHeader><IonLabel>Documents</IonLabel></IonListHeader>
           <IonItem v-if="documentsError">
             <IonLabel color="medium" class="ion-text-wrap">{{ documentsError }}</IonLabel>
@@ -228,13 +328,28 @@ onMounted(async () => {
             </IonItem>
           </template>
         </IonList>
-        <CommentsSection type="projects" :id="project.id" />
+        <CommentsSection v-if="tab === 'comments'" type="projects" :id="project.id" />
       </template>
     </IonContent>
   </IonPage>
 </template>
 
 <style scoped>
+.count {
+  margin-left: 0.35rem;
+  padding: 0 0.4rem;
+  border-radius: 0.6rem;
+  font-size: 0.75em;
+  background: var(--ion-color-light-shade, #d7d8da);
+  color: var(--ion-text-color);
+}
+
+.empty {
+  text-align: center;
+  color: var(--ion-color-medium);
+  padding: 1rem;
+}
+
 .pre {
   white-space: pre-line;
 }
