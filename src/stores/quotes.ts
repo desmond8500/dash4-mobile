@@ -83,5 +83,5 @@ export const useQuotesStore = defineStore('quotes', () => {
 
   onWipe(reset)
 
-  return { items, syncedAt, loaded, syncing, load, refresh, ofClient, ofProject, detail, reset }
+  return { items, allowed, syncedAt, loaded, syncing, load, refresh, ofClient, ofProject, detail, reset }
 })
