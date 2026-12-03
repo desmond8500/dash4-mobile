@@ -47,6 +47,19 @@ export const router = createRouter({
           meta: { permissions: ['client_requests.view', 'client_requests.view.own'] },
         },
         {
+          path: 'visites',
+          name: 'site-surveys',
+          component: () => import('@/views/surveys/SurveysPage.vue'),
+          meta: { permissions: ['site_surveys.view', 'site_surveys.view.own'] },
+        },
+        {
+          path: 'visites/:uuid',
+          name: 'site-survey',
+          component: () => import('@/views/surveys/SurveyPage.vue'),
+          props: true,
+          meta: { permissions: ['site_surveys.view', 'site_surveys.view.own'] },
+        },
+        {
           path: 'clients',
           name: 'clients',
           component: () => import('@/views/clients/ClientsPage.vue'),

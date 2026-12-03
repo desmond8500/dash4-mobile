@@ -1,4 +1,4 @@
-import { calculatorOutline, mapOutline, keyOutline, bookOutline, checkboxOutline, briefcaseOutline, businessOutline, carOutline, chatbubblesOutline, cubeOutline, documentTextOutline, homeOutline, walletOutline, personCircleOutline, chatbubbleEllipsesOutline } from 'ionicons/icons'
+import { gitNetworkOutline, calculatorOutline, mapOutline, keyOutline, bookOutline, checkboxOutline, briefcaseOutline, businessOutline, carOutline, chatbubblesOutline, cubeOutline, documentTextOutline, homeOutline, walletOutline, personCircleOutline, chatbubbleEllipsesOutline } from 'ionicons/icons'
 
 /**
  * Onglets du bas de l'écran, selon le type de compte et les permissions.
@@ -46,6 +46,13 @@ export const TABS: TabEntry[] = [
     icon: chatbubblesOutline,
     accountTypes: ['manager', 'technician'],
     permissions: ['client_requests.view', 'client_requests.view.own'],
+  },
+  {
+    name: 'site-surveys',
+    label: 'Visites',
+    icon: gitNetworkOutline,
+    accountTypes: ['manager', 'technician'],
+    permissions: ['site_surveys.view', 'site_surveys.view.own'],
   },
   {
     name: 'clients',
