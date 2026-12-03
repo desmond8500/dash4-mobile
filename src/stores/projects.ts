@@ -4,6 +4,7 @@ import { ACTIVE_PROJECT_STATUSES, ApiError, type Project } from '@dash4/shared'
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { mergeChanges, pendingCreations, plain } from '@/offline/collection'
+import { withPendingLocation, type ProjectLocation } from '@/utils/projects'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
 
@@ -67,8 +68,26 @@ export const useProjectsStore = defineStore('projects', () => {
     }
   }
 
+  /** Projet, avec sa localisation pas encore envoyée. */
   function find(id: number): Project | undefined {
-    return items.value.find((p) => p.id === id)
+    const project = items.value.find((p) => p.id === id)
+    return project ? withPendingLocation(project, sync.pending) : undefined
+  }
+
+  /** Adresse et position GPS du chantier, envoyées par la file d'attente (la dernière remplace les précédentes). */
+  async function setLocation(project: Project, location: Partial<ProjectLocation>): Promise<void> {
+    for (const old of sync.pending) {
+      if (old.method === 'PATCH' && old.path === `projects/${project.id}` && !old.lastError && Object.keys(old.payload).every((k) => ['address', 'latitude', 'longitude'].includes(k))) {
+        await sync.discard(old.id)
+      }
+    }
+    await sync.enqueue({
+      type: 'project_location',
+      label: `Localisation du projet ${project.name}`,
+      method: 'PATCH',
+      path: `projects/${project.id}`,
+      payload: { ...location },
+    })
   }
 
   function ofClient(clientId: number): Project[] {
@@ -101,5 +120,5 @@ export const useProjectsStore = defineStore('projects', () => {
   sync.onFlushed(() => void refresh())
   onWipe(reset)
 
-  return { items, sorted, active, syncedAt, loaded, syncing, error, allowed, load, refresh, find, ofClient, pendingNotes, addNote, reset }
+  return { items, sorted, active, syncedAt, loaded, syncing, error, allowed, load, refresh, find, setLocation, ofClient, pendingNotes, addNote, reset }
 })

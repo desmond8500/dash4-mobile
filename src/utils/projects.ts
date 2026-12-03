@@ -1,4 +1,5 @@
-import type { ProjectStatus } from '@dash4/shared'
+import type { Project, ProjectStatus } from '@dash4/shared'
+import type { OutboxItem } from '@/offline/outbox'
 
 export function projectStatusColor(status: ProjectStatus): string {
   switch (status) {
@@ -40,4 +41,36 @@ export function fileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} Ko`
   return `${(bytes / (1024 * 1024)).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Mo`
+}
+
+export interface ProjectLocation {
+  address: string | null
+  latitude: number | null
+  longitude: number | null
+}
+
+/** Position du téléphone arrondie (7 décimales, environ 1 cm), prête pour `PATCH projects/{id}`. */
+export function roundCoordinate(value: number): number {
+  return Math.round(value * 1e7) / 1e7
+}
+
+/** Projet tel qu'il sera une fois sa localisation en attente envoyée (dernière modification gagnante). */
+export function withPendingLocation(project: Project, pending: Array<Pick<OutboxItem, 'method' | 'path' | 'payload'>>): Project {
+  let result = project
+  for (const item of pending) {
+    if (item.method !== 'PATCH' || item.path !== `projects/${project.id}`) continue
+    const p = item.payload
+    result = {
+      ...result,
+      ...('address' in p ? { address: (p.address as string | null) ?? null } : {}),
+      ...('latitude' in p ? { latitude: (p.latitude as number | null) ?? null } : {}),
+      ...('longitude' in p ? { longitude: (p.longitude as number | null) ?? null } : {}),
+    }
+  }
+  return result
+}
+
+/** Lien vers la carte (OpenStreetMap) pour vérifier un point. */
+export function mapUrl(lat: number | null, lng: number | null): string | null {
+  return lat !== null && lng !== null ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}` : null
 }

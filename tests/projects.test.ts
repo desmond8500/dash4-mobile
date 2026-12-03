@@ -29,3 +29,21 @@ describe('onglet Projets', () => {
     expect(names('technician', ['projects.view.own'])).toEqual(['home', 'practical-tools', 'messages', 'profile'])
   })
 })
+
+describe('localisation du chantier', () => {
+  it('montre la localisation en attente d’envoi, la dernière gagnante', async () => {
+    const { withPendingLocation, roundCoordinate, mapUrl } = await import('../src/utils/projects')
+    const project = { id: 7, address: 'Point E', latitude: null, longitude: null } as never
+    const pending = [
+      { method: 'PATCH' as const, path: 'projects/7', payload: { latitude: 14.1, longitude: -17.1 } },
+      { method: 'PATCH' as const, path: 'projects/7', payload: { address: 'Mermoz' } },
+      { method: 'PATCH' as const, path: 'projects/8', payload: { address: 'Ailleurs' } },
+      { method: 'POST' as const, path: 'projects/7/notes', payload: { body: 'x' } },
+    ]
+    expect(withPendingLocation(project, pending)).toMatchObject({ address: 'Mermoz', latitude: 14.1, longitude: -17.1 })
+    expect(withPendingLocation(project, [{ method: 'PATCH', path: 'projects/7', payload: { latitude: null, longitude: null } }])).toMatchObject({ address: 'Point E', latitude: null })
+    expect(roundCoordinate(14.716677123456)).toBe(14.7166771)
+    expect(mapUrl(null, 1)).toBeNull()
+    expect(mapUrl(14.7, -17.4)).toContain('mlat=14.7&mlon=-17.4')
+  })
+})

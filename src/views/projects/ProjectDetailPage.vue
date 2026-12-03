@@ -24,12 +24,17 @@ import {
   IonTextarea,
   IonTitle,
   IonToolbar,
+  alertController,
   toastController,
 } from '@ionic/vue'
 import { useAuthStore } from '@/stores/auth'
 import CommentsSection from '@/components/CommentsSection.vue'
 import {
   addCircleOutline,
+  constructOutline,
+  createOutline,
+  locateOutline,
+  mapOutline,
   cloudOfflineOutline,
   cloudUploadOutline,
   documentOutline,
@@ -49,7 +54,7 @@ import { useInvoicesStore } from '@/stores/invoices'
 import { useJournalsStore } from '@/stores/journals'
 import { useTasksStore } from '@/stores/tasks'
 import { PROJECT_TAB_SLUGS, projectTabFromSlug, projectTabs, type ProjectTab } from '@/utils/projectTabs'
-import { directionsUrl, fileSize, periodLabel, projectStatusColor } from '@/utils/projects'
+import { directionsUrl, fileSize, mapUrl, periodLabel, projectStatusColor, roundCoordinate } from '@/utils/projects'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
@@ -90,6 +95,85 @@ const tab = computed<ProjectTab>({
   get: () => projectTabFromSlug(currentRoute.query.onglet, tabs.value),
   set: (value) => void router.replace({ query: { ...currentRoute.query, onglet: value === 'info' ? undefined : PROJECT_TAB_SLUGS[value] } }),
 })
+// Localisation du chantier : position du téléphone ou adresse, envoyées par la file d'attente
+const locating = ref(false)
+const locationPending = computed(() => sync.pending.some((p) => p.method === 'PATCH' && p.path === `projects/${projectId.value}`))
+const canAddEquipment = computed(() => auth.canAny(['sites.update', 'sites.update.own']))
+
+async function say(message: string, color?: string): Promise<void> {
+  const t = await toastController.create({ message, duration: 3000, position: 'top', color })
+  await t.present()
+}
+async function savedLocation(): Promise<void> {
+  await say(sync.online ? 'Localisation enregistrée.' : 'Localisation gardée sur le téléphone, envoyée dès le retour du réseau.')
+}
+
+function capturePosition(): void {
+  const p = project.value
+  if (!p) return
+  if (!navigator.geolocation) {
+    void say("La position n'est pas disponible sur ce téléphone.", 'warning')
+    return
+  }
+  locating.value = true
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      locating.value = false
+      const latitude = roundCoordinate(pos.coords.latitude)
+      const longitude = roundCoordinate(pos.coords.longitude)
+      const accuracy = Math.round(pos.coords.accuracy)
+      const apply = async () => {
+        await store.setLocation(p, { latitude, longitude })
+        await savedLocation()
+      }
+      const alert = await alertController.create({
+        header: 'Position du chantier',
+        message: `${latitude}, ${longitude} (précision ± ${accuracy} m). ${p.latitude !== null ? 'Remplacer la position enregistrée ?' : 'Enregistrer cette position pour le projet ?'}`,
+        buttons: [{ text: 'Annuler', role: 'cancel' }, { text: 'Enregistrer', handler: () => void apply() }],
+      })
+      await alert.present()
+    },
+    () => {
+      locating.value = false
+      void say('Position refusée ou introuvable. Vérifiez que la localisation est activée.', 'warning')
+    },
+    { enableHighAccuracy: true, timeout: 20000 },
+  )
+}
+
+async function editAddress(): Promise<void> {
+  const p = project.value
+  if (!p) return
+  const alert = await alertController.create({
+    header: 'Adresse du chantier',
+    inputs: [{ name: 'address', type: 'textarea', value: p.address ?? '', placeholder: 'Quartier, rue, ville…', attributes: { maxlength: 255 } }],
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      {
+        text: 'Enregistrer',
+        handler: (data: { address: string }) => {
+          void store.setLocation(p, { address: data.address.trim() || null }).then(savedLocation)
+        },
+      },
+    ],
+  })
+  await alert.present()
+}
+
+async function clearPosition(): Promise<void> {
+  const p = project.value
+  if (!p) return
+  const alert = await alertController.create({
+    header: 'Retirer la position',
+    message: "La position GPS du chantier sera effacée (l'adresse reste).",
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      { text: 'Retirer', role: 'destructive', handler: () => void store.setLocation(p, { latitude: null, longitude: null }).then(savedLocation) },
+    ],
+  })
+  await alert.present()
+}
+
 const shortDate = (iso: string | null | undefined) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR') : '')
 
 const route = computed(() =>
@@ -192,6 +276,10 @@ onMounted(async () => {
           <IonItem v-if="auth.canAny(['sites.view', 'sites.view.own'])" :router-link="{ name: 'site', params: { projectId: project.id } }" detail>
             <IonLabel>Chantier : systèmes et équipements</IonLabel>
           </IonItem>
+          <IonItem v-if="canAddEquipment" :router-link="{ name: 'equipment-new', params: { projectId: project.id } }" detail>
+            <IonIcon slot="start" :icon="constructOutline" color="primary" aria-hidden="true" />
+            <IonLabel>Ajouter un équipement au chantier</IonLabel>
+          </IonItem>
           <IonItem v-if="project.client" :router-link="{ name: 'client', params: { id: project.client.id } }" detail>
             <IonLabel>Fiche du client</IonLabel>
           </IonItem>
@@ -203,12 +291,44 @@ onMounted(async () => {
             <IonLabel>Période</IonLabel>
             <IonNote slot="end">{{ periodLabel(project.start_date, project.end_date) }}</IonNote>
           </IonItem>
-          <IonItem v-if="route" :href="route" target="_blank" detail>
-            <IonIcon slot="start" :icon="navigateOutline" color="primary" aria-hidden="true" />
-            <IonLabel class="ion-text-wrap">{{ project.address || 'Itinéraire vers le chantier' }}</IonLabel>
-          </IonItem>
           <IonItem v-if="project.description">
             <IonLabel class="ion-text-wrap"><MarkdownView :text="project.description" /></IonLabel>
+          </IonItem>
+        </IonList>
+
+        <IonList v-if="tab === 'info'" inset>
+          <IonListHeader>
+            <IonLabel>Localisation</IonLabel>
+            <IonIcon v-if="locationPending" :icon="cloudUploadOutline" color="warning" class="pending-icon" aria-label="En attente d'envoi" />
+          </IonListHeader>
+          <IonItem :button="project.can_update" :detail="false" @click="project.can_update && editAddress()">
+            <IonIcon slot="start" :icon="createOutline" aria-hidden="true" />
+            <IonLabel class="ion-text-wrap">
+              <p>Adresse</p>
+              <h3>{{ project.address || 'Aucune adresse' }}</h3>
+            </IonLabel>
+          </IonItem>
+          <IonItem v-if="project.latitude !== null && project.longitude !== null" :href="mapUrl(project.latitude, project.longitude) ?? undefined" target="_blank" detail>
+            <IonIcon slot="start" :icon="mapOutline" aria-hidden="true" />
+            <IonLabel>
+              <p>Position GPS</p>
+              <h3>{{ project.latitude }}, {{ project.longitude }}</h3>
+            </IonLabel>
+          </IonItem>
+          <IonItem v-if="route" :href="route" target="_blank" detail>
+            <IonIcon slot="start" :icon="navigateOutline" color="primary" aria-hidden="true" />
+            <IonLabel>Itinéraire vers le chantier</IonLabel>
+          </IonItem>
+          <IonItem v-if="project.can_update" lines="none">
+            <IonButton size="small" :disabled="locating" @click="capturePosition">
+              <IonSpinner v-if="locating" slot="start" name="crescent" />
+              <IonIcon v-else slot="start" :icon="locateOutline" />
+              {{ project.latitude !== null ? 'Remplacer par ma position' : 'Enregistrer ma position' }}
+            </IonButton>
+            <IonButton v-if="project.latitude !== null" size="small" fill="clear" color="danger" @click="clearPosition">Retirer</IonButton>
+          </IonItem>
+          <IonItem v-if="project.can_update && project.latitude === null" lines="none">
+            <IonNote class="ion-text-wrap">Sur le chantier, touchez « Enregistrer ma position » : l'itinéraire mènera directement au bon endroit.</IonNote>
           </IonItem>
         </IonList>
 
@@ -360,6 +480,11 @@ onMounted(async () => {
   font-size: 0.75em;
   background: var(--ion-color-light-shade, #d7d8da);
   color: var(--ion-text-color);
+}
+
+.pending-icon {
+  margin-right: 1rem;
+  font-size: 1.1rem;
 }
 
 .empty {

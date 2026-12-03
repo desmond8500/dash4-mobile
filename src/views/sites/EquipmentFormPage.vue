@@ -166,6 +166,9 @@ async function remove(): Promise<void> {
       <div v-else-if="!site.can.manage" class="ion-padding ion-text-center">
         <IonText color="medium"><p>Vous ne pouvez pas modifier les équipements de ce chantier.</p></IonText>
       </div>
+      <div v-else-if="!site.systems.length" class="ion-padding ion-text-center">
+        <IonText color="medium"><p>Aucun système n'est encore installé sur ce chantier (vidéosurveillance, incendie…). Ajoutez-en un depuis le web, puis ajoutez ses équipements ici.</p></IonText>
+      </div>
       <div v-else-if="props.equipmentId && !existing" class="ion-padding ion-text-center">
         <IonText color="medium"><p>Cet équipement n'est plus sur le chantier.</p></IonText>
       </div>
