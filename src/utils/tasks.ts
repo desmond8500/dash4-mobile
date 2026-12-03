@@ -159,3 +159,37 @@ export function taskPill(task: Task, groupDay: string | null, today: string): { 
   if (!text) return task.priority.value === 'high' && task.status.value !== 'done' ? { text: 'Urgente', tone } : null
   return { text, tone }
 }
+
+export interface TaskForm {
+  title: string
+  description: string
+  priority: 'low' | 'normal' | 'high'
+  projectId: number | null
+  dueDate: string
+  location: string
+  assigneeIds: number[]
+  /** Une sous-tâche par ligne. */
+  subtasks: string
+}
+
+export function emptyTaskForm(projectId: number | null = null): TaskForm {
+  return { title: '', description: '', priority: 'normal', projectId, dueDate: '', location: '', assigneeIds: [], subtasks: '' }
+}
+
+/**
+ * Charge utile de `POST tasks` (envoyée par la file d'attente). Les personnes affectées ne partent qu'avec le droit
+ * `tasks.assign` : sans lui, l'API refuserait la tâche entière.
+ */
+export function buildTaskPayload(form: TaskForm, canAssign: boolean): Record<string, unknown> {
+  const subtasks = form.subtasks.split('\n').map((s) => s.replace(/^\s*(?:[-*•]|\d+[.)])?\s*(?:\[[ xX]?\]\s*)?/, '').trim()).filter(Boolean)
+  return {
+    title: form.title.trim(),
+    description: form.description.trim() || null,
+    priority: form.priority,
+    project_id: form.projectId,
+    due_date: form.dueDate || null,
+    location: form.location.trim() || null,
+    ...(canAssign && form.assigneeIds.length ? { assignee_ids: [...new Set(form.assigneeIds)] } : {}),
+    ...(subtasks.length ? { subtasks } : {}),
+  }
+}

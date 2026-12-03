@@ -68,6 +68,7 @@ const projectJournals = computed(() => journals.sorted.filter((j) => j.project_i
 const pendingJournals = computed(() => journals.pending.filter((p) => Number(p.payload.project_id) === projectId.value))
 const tasks = useTasksStore()
 const projectTasks = computed(() => tasks.all.filter((t) => t.project_id === projectId.value))
+const pendingTasks = computed(() => tasks.pendingCreated.filter((p) => Number(p.payload.project_id) === projectId.value))
 
 const currentRoute = useRoute()
 const router = useRouter()
@@ -77,7 +78,7 @@ const tabs = computed(() =>
     {
       notes: (project.value?.notes ?? []).length + pendingNotes.value.length,
       journals: projectJournals.value.length + pendingJournals.value.length,
-      tasks: projectTasks.value.length,
+      tasks: projectTasks.value.length + pendingTasks.value.length,
       quotes: projectQuotes.value.length,
       invoices: projectInvoices.value.length,
       documents: documents.value?.length ?? null,
@@ -252,13 +253,30 @@ onMounted(async () => {
         </IonList>
 
         <IonList v-if="tab === 'tasks'" inset>
+          <IonListHeader>
+            <IonLabel>Tâches</IonLabel>
+            <IonButton v-if="auth.can('tasks.create')" :router-link="{ name: 'task-new', query: { project_id: project.id } }">
+              <IonIcon slot="start" :icon="addCircleOutline" />
+              Nouvelle
+            </IonButton>
+          </IonListHeader>
+          <IonItem v-for="p in pendingTasks" :key="p.id">
+            <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" aria-hidden="true" />
+            <IonLabel class="ion-text-wrap">
+              <h3>{{ p.payload.title }}</h3>
+              <p>
+                <IonText v-if="p.lastError" color="danger">{{ p.lastError }}</IonText>
+                <template v-else>En attente d'envoi</template>
+              </p>
+            </IonLabel>
+          </IonItem>
           <IonItem v-for="t in projectTasks" :key="t.id" :router-link="{ name: 'task', params: { id: t.id } }" detail>
             <IonLabel class="ion-text-wrap">
               <h3>{{ t.title }}</h3>
               <p>{{ [t.status.label, shortDate(t.due_date)].filter(Boolean).join(' · ') }}</p>
             </IonLabel>
           </IonItem>
-          <IonItem v-if="!projectTasks.length">
+          <IonItem v-if="!projectTasks.length && !pendingTasks.length">
             <IonLabel color="medium">Aucune tâche sur ce projet.</IonLabel>
           </IonItem>
         </IonList>

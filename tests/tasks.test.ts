@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '@dash4/shared'
 import { visibleTabs } from '../src/tabs'
-import { groupTasks, hours, isOnDay, nextDays, sortForDay, taskColor, taskPill, withPending } from '../src/utils/tasks'
+import { buildTaskPayload, emptyTaskForm, groupTasks, hours, isOnDay, nextDays, sortForDay, taskColor, taskPill, withPending } from '../src/utils/tasks'
 
 const task = (patch: Partial<Task> = {}) =>
   ({
@@ -98,5 +98,23 @@ describe('écran Tâches groupé par jour', () => {
     expect(taskPill(t(10, { starts_at: '2026-11-23T08:00:00', ends_at: '2026-11-23T12:00:00', status: { value: 'in_progress', label: 'En cours' } }), today, today)).toEqual({ text: '08:00 – 12:00', tone: 'warning' })
     expect(taskPill(list[6]!, null, today)).toEqual({ text: 'Échéance 20 nov.', tone: 'danger' })
     expect(taskPill(list[5]!, null, today)).toBeNull()
+  })
+})
+
+describe('nouvelle tâche sur le téléphone', () => {
+  it("prépare la tâche : sous-tâches une par ligne, personnes seulement avec le droit d'affecter", () => {
+    const form = { ...emptyTaskForm(12), title: '  Poser les détecteurs ', subtasks: '- Câbler\n\n2. Tester\n[ ] Photos', assigneeIds: [3, 3, 5], dueDate: '2026-12-10' }
+    expect(buildTaskPayload(form, true)).toEqual({
+      title: 'Poser les détecteurs',
+      description: null,
+      priority: 'normal',
+      project_id: 12,
+      due_date: '2026-12-10',
+      location: null,
+      assignee_ids: [3, 5],
+      subtasks: ['Câbler', 'Tester', 'Photos'],
+    })
+    expect(buildTaskPayload(form, false)).not.toHaveProperty('assignee_ids')
+    expect(buildTaskPayload(emptyTaskForm(), true)).not.toHaveProperty('subtasks')
   })
 })

@@ -196,6 +196,12 @@ export const router = createRouter({
           meta: { permissions: ['tasks.view', 'tasks.view.own'] },
         },
         {
+          path: 'taches/nouvelle',
+          name: 'task-new',
+          component: () => import('@/views/tasks/TaskFormPage.vue'),
+          meta: { permissions: ['tasks.create'] },
+        },
+        {
           path: 'taches/:id(\\d+)',
           name: 'task',
           component: () => import('@/views/tasks/TaskPage.vue'),

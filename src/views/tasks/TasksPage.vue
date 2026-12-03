@@ -7,6 +7,8 @@ import {
   IonButton,
   IonButtons,
   IonContent,
+  IonFab,
+  IonFabButton,
   IonHeader,
   IonIcon,
   IonItem,
@@ -25,6 +27,7 @@ import {
   type RefresherCustomEvent,
 } from '@ionic/vue'
 import {
+  add,
   alertCircle,
   checkmarkCircle,
   checkmarkDoneOutline,
@@ -185,6 +188,9 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
         </IonText>
       </div>
       <p v-if="!sync.online" class="ion-text-center offline-note"><IonText color="medium">Hors ligne : les tâches terminées partiront au retour du réseau.</IonText></p>
+      <IonFab v-if="auth.can('tasks.create')" slot="fixed" vertical="bottom" horizontal="end">
+        <IonFabButton aria-label="Nouvelle tâche" :router-link="{ name: 'task-new' }"><IonIcon :icon="add" /></IonFabButton>
+      </IonFab>
     </IonContent>
   </IonPage>
 </template>

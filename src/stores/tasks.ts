@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { ApiError, OPEN_TASK_STATUSES, type Task, type TaskStatus } from '@dash4/shared'
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
-import { mergeChanges, plain } from '@/offline/collection'
+import { mergeChanges, pendingCreations, plain } from '@/offline/collection'
 import { withPending } from '@/utils/tasks'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
@@ -74,6 +74,14 @@ export const useTasksStore = defineStore('tasks', () => {
     await sync.enqueue({ type: 'note', label: `Note sur « ${task.title} » : ${body.slice(0, 40)}`, method: 'POST', path: `tasks/${task.id}/notes`, payload: { body } })
   }
 
+  /** Tâches créées sur le téléphone, pas encore reçues par l'API. */
+  const pendingCreated = computed(() => pendingCreations(sync.pending, 'tasks'))
+
+  /** Nouvelle tâche, envoyée par la file d'attente (sans doublon grâce à `client_uuid`). */
+  async function create(payload: Record<string, unknown>): Promise<void> {
+    await sync.enqueue({ type: 'task_create', label: `Nouvelle tâche : ${String(payload.title).slice(0, 60)}`, method: 'POST', path: 'tasks', payload })
+  }
+
   function reset(): void {
     items.value = []
     syncedAt.value = null
@@ -83,5 +91,5 @@ export const useTasksStore = defineStore('tasks', () => {
   sync.onFlushed(() => void refresh().catch(() => undefined))
   onWipe(reset)
 
-  return { items, all, mine, open, openMineCount, syncedAt, loaded, syncing, allowed, load, refresh, find, setStatus, toggleSubtask, addNote, reset }
+  return { items, all, mine, open, openMineCount, pendingCreated, syncedAt, loaded, syncing, allowed, load, refresh, find, setStatus, toggleSubtask, addNote, create, reset }
 })
