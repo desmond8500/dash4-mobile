@@ -23,9 +23,12 @@ import {
   alertController,
   toastController,
 } from '@ionic/vue'
-import { addOutline, closeCircleOutline } from 'ionicons/icons'
+import { addOutline, closeCircleOutline, scanOutline } from 'ionicons/icons'
 import { EQUIPMENT_STATUSES } from '@dash4/shared'
 import SearchSelect from '@/components/SearchSelect.vue'
+import BarcodeScanner from '@/components/BarcodeScanner.vue'
+import { scannerSupported } from '@/utils/stock'
+import { serialFromCode } from '@/utils/sites'
 import { useSitesStore } from '@/stores/sites'
 import { useStockStore } from '@/stores/stock'
 import { useSyncStore } from '@/stores/sync'
@@ -41,6 +44,17 @@ const sync = useSyncStore()
 
 const projectId = computed(() => Number(props.projectId))
 const site = computed(() => store.sites[projectId.value] ?? null)
+
+// N° de série lu sur l'étiquette de l'appareil (code-barres ou QR code)
+const canScan = scannerSupported()
+const scanOpen = ref(false)
+async function onSerialScanned(code: string): Promise<void> {
+  const serial = serialFromCode(code)
+  if (!serial) return
+  form.serialNumber = serial
+  const t = await toastController.create({ message: `N° de série : ${serial}`, duration: 2000, position: 'top' })
+  await t.present()
+}
 const existing = computed(() => {
   const id = Number(props.equipmentId)
   return id ? (site.value?.systems.flatMap((s) => s.equipment ?? []).find((e) => e.id === id) ?? null) : null
@@ -199,7 +213,12 @@ async function remove(): Promise<void> {
           <IonItem><IonInput v-model="form.name" label="Nom *" label-placement="stacked" placeholder="Caméra entrée, NVR, détecteur…" autocapitalize="sentences" /></IonItem>
           <IonItem><IonInput v-model="form.type" label="Type" label-placement="stacked" placeholder="Caméra dôme, centrale…" /></IonItem>
           <IonItem><IonInput v-model="form.model" label="Modèle" label-placement="stacked" /></IonItem>
-          <IonItem><IonInput v-model="form.serialNumber" label="N° de série" label-placement="stacked" autocapitalize="characters" /></IonItem>
+          <IonItem>
+            <IonInput v-model="form.serialNumber" label="N° de série" label-placement="stacked" autocapitalize="characters" />
+            <IonButton v-if="canScan" slot="end" fill="clear" aria-label="Scanner le n° de série" title="Scanner le n° de série" @click="scanOpen = true">
+              <IonIcon slot="icon-only" :icon="scanOutline" />
+            </IonButton>
+          </IonItem>
           <IonItem><IonInput v-model="form.quantity" type="number" inputmode="numeric" min="1" label="Quantité" label-placement="stacked" /></IonItem>
           <IonItem>
             <IonSelect v-model="form.status" label="État" label-placement="stacked" interface="action-sheet" cancel-text="Annuler">
@@ -241,6 +260,7 @@ async function remove(): Promise<void> {
           <IonButton v-if="existing && site.can.delete" expand="block" fill="clear" color="danger" @click="remove">Supprimer l'équipement</IonButton>
         </div>
       </form>
+      <BarcodeScanner v-model:open="scanOpen" title="Scanner le n° de série" @code="onSerialScanned" />
     </IonContent>
   </IonPage>
 </template>
