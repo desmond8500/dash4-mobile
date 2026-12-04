@@ -19,14 +19,13 @@ import {
   IonListHeader,
   IonNote,
   IonPage,
-  IonSegment,
-  IonSegmentButton,
   IonSpinner,
   IonText,
   IonTextarea,
   IonTitle,
   IonToolbar,
   actionSheetController,
+  useBackButton,
   alertController,
   toastController,
 } from '@ionic/vue'
@@ -34,7 +33,14 @@ import { useAuthStore } from '@/stores/auth'
 import CommentsSection from '@/components/CommentsSection.vue'
 import {
   add,
+  arrowBack,
   bookOutline,
+  chatbubblesOutline,
+  documentTextOutline,
+  folderOpenOutline,
+  informationCircleOutline,
+  readerOutline,
+  receiptOutline,
   businessOutline,
   checkboxOutline,
   chevronDown,
@@ -103,6 +109,25 @@ const tab = computed<ProjectTab>({
   get: () => projectTabFromSlug(currentRoute.query.onglet, tabs.value),
   set: (value) => void router.replace({ query: { ...currentRoute.query, onglet: value === 'info' ? undefined : PROJECT_TAB_SLUGS[value] } }),
 })
+// Dans une rubrique, le retour (flèche ou bouton du téléphone) revient à la fiche du projet
+useBackButton(20, (next) => {
+  // Seulement quand cette fiche est à l'écran (les pages précédentes restent en mémoire)
+  if (currentRoute.name === 'project' && tab.value !== 'info') tab.value = 'info'
+  else next()
+})
+// Rubriques de la fiche (boutons sous les actions rapides)
+const sections = computed(() => tabs.value.filter((t) => t.value !== 'info'))
+const SECTION_ICONS: Record<ProjectTab, string> = {
+  info: informationCircleOutline,
+  notes: readerOutline,
+  journals: bookOutline,
+  tasks: checkboxOutline,
+  quotes: documentTextOutline,
+  invoices: receiptOutline,
+  documents: folderOpenOutline,
+  comments: chatbubblesOutline,
+}
+const currentSection = computed(() => tabs.value.find((t) => t.value === tab.value))
 // Localisation du chantier : position du téléphone ou adresse, envoyées par la file d'attente
 const locating = ref(false)
 const locationPending = computed(() => sync.pending.some((p) => p.method === 'PATCH' && p.path === `projects/${projectId.value}`))
@@ -321,16 +346,18 @@ onMounted(async () => {
     <IonHeader>
       <IonToolbar>
         <IonButtons slot="start">
-          <IonBackButton default-href="/projets" text="Projets" />
+          <IonButton v-if="tab !== 'info'" aria-label="Retour au projet" @click="tab = 'info'">
+            <IonIcon slot="icon-only" :icon="arrowBack" />
+          </IonButton>
+          <IonBackButton v-else default-href="/projets" text="Projets" />
         </IonButtons>
-        <IonTitle>{{ project?.name ?? 'Projet' }}</IonTitle>
-      </IonToolbar>
-      <IonToolbar v-if="project">
-        <IonSegment :value="tab" scrollable @ion-change="(e) => (tab = e.detail.value as ProjectTab)">
-          <IonSegmentButton v-for="t in tabs" :key="t.value" :value="t.value">
-            <IonLabel>{{ t.label }}<span v-if="t.count" class="count">{{ t.count }}</span></IonLabel>
-          </IonSegmentButton>
-        </IonSegment>
+        <IonTitle>
+          <template v-if="tab !== 'info' && currentSection">
+            {{ currentSection.label }}
+            <div class="subtitle">{{ project?.name }}</div>
+          </template>
+          <template v-else>{{ project?.name ?? 'Projet' }}</template>
+        </IonTitle>
       </IonToolbar>
     </IonHeader>
 
@@ -367,6 +394,13 @@ onMounted(async () => {
               <IonIcon slot="end" :icon="descriptionOpen ? chevronUp : chevronDown" />
               {{ descriptionOpen ? 'Réduire' : 'Voir tout' }}
             </IonButton>
+          </div>
+          <div v-if="sections.length" class="quick sections">
+            <button v-for="sec in sections" :key="sec.value" type="button" class="quick-btn" @click="tab = sec.value">
+              <IonIcon :icon="SECTION_ICONS[sec.value]" aria-hidden="true" />
+              <span>{{ sec.label }}</span>
+              <span v-if="sec.count" class="badge">{{ sec.count }}</span>
+            </button>
           </div>
         </template>
 
@@ -589,6 +623,33 @@ onMounted(async () => {
   background: var(--ion-item-background, var(--ion-background-color));
   color: var(--ion-text-color);
   font-size: 0.8rem;
+}
+
+.quick-btn {
+  position: relative;
+}
+
+.quick-btn .badge {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.45rem;
+  min-width: 1.2rem;
+  padding: 0 0.3rem;
+  border-radius: 0.6rem;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+  font-size: 0.7rem;
+  line-height: 1.2rem;
+}
+
+.sections {
+  padding-top: 0.25rem;
+}
+
+.subtitle {
+  font-size: 0.75rem;
+  font-weight: normal;
+  color: var(--ion-color-medium);
 }
 
 .quick-btn ion-icon {
