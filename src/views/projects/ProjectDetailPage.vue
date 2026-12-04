@@ -9,6 +9,8 @@ import {
   IonButton,
   IonButtons,
   IonContent,
+  IonFab,
+  IonFabButton,
   IonHeader,
   IonIcon,
   IonItem,
@@ -24,13 +26,19 @@ import {
   IonTextarea,
   IonTitle,
   IonToolbar,
+  actionSheetController,
   alertController,
   toastController,
 } from '@ionic/vue'
 import { useAuthStore } from '@/stores/auth'
 import CommentsSection from '@/components/CommentsSection.vue'
 import {
-  addCircleOutline,
+  add,
+  bookOutline,
+  businessOutline,
+  checkboxOutline,
+  chevronDown,
+  chevronUp,
   constructOutline,
   createOutline,
   locateOutline,
@@ -53,7 +61,7 @@ import InvoiceList from '@/components/InvoiceList.vue'
 import { useInvoicesStore } from '@/stores/invoices'
 import { useJournalsStore } from '@/stores/journals'
 import { useTasksStore } from '@/stores/tasks'
-import { PROJECT_TAB_SLUGS, projectTabFromSlug, projectTabs, type ProjectTab } from '@/utils/projectTabs'
+import { PROJECT_TAB_SLUGS, directCreate, projectActions, projectTabFromSlug, projectTabs, type ProjectAction, type ProjectTab } from '@/utils/projectTabs'
 import { directionsUrl, fileSize, mapUrl, periodLabel, projectStatusColor, roundCoordinate } from '@/utils/projects'
 
 const props = defineProps<{ id: string }>()
@@ -174,6 +182,74 @@ async function clearPosition(): Promise<void> {
   await alert.present()
 }
 
+// Actions rapides (onglet Infos) et bouton « + » (tous les onglets)
+const actions = computed(() =>
+  project.value
+    ? projectActions({
+        route: !!route.value,
+        journal: auth.can('journals.create'),
+        task: auth.can('tasks.create'),
+        equipment: canAddEquipment.value,
+        site: auth.canAny(['sites.view', 'sites.view.own']),
+        note: project.value.can_update,
+      })
+    : [],
+)
+const ACTION_LABELS: Record<ProjectAction, string> = {
+  route: 'Itinéraire',
+  journal: 'Rapport',
+  task: 'Tâche',
+  equipment: 'Équipement',
+  site: 'Chantier',
+  note: 'Note',
+}
+const ACTION_ICONS: Record<ProjectAction, string> = {
+  route: navigateOutline,
+  journal: bookOutline,
+  task: checkboxOutline,
+  equipment: constructOutline,
+  site: businessOutline,
+  note: createOutline,
+}
+const creations = computed(() => actions.value.filter((a) => a === 'journal' || a === 'task' || a === 'equipment' || a === 'note'))
+const noteInput = ref<InstanceType<typeof IonTextarea> | null>(null)
+
+function run(action: ProjectAction): void {
+  const p = project.value
+  if (!p) return
+  if (action === 'route' && route.value) window.open(route.value, '_blank')
+  else if (action === 'journal') void router.push({ name: 'journal-new', query: { project_id: p.id } })
+  else if (action === 'task') void router.push({ name: 'task-new', query: { project_id: p.id } })
+  else if (action === 'equipment') void router.push({ name: 'equipment-new', params: { projectId: p.id } })
+  else if (action === 'site') void router.push({ name: 'site', params: { projectId: p.id } })
+  else if (action === 'note') {
+    tab.value = 'notes'
+    setTimeout(() => (noteInput.value as unknown as { $el?: { setFocus?: () => void } } | null)?.$el?.setFocus?.(), 300)
+  }
+}
+const NEW_LABELS: Partial<Record<ProjectAction, string>> = {
+  journal: "Nouveau rapport d'intervention",
+  task: 'Nouvelle tâche',
+  equipment: 'Ajouter un équipement au chantier',
+  note: 'Nouvelle note',
+}
+async function onFab(): Promise<void> {
+  const direct = directCreate(tab.value, creations.value)
+  if (direct) return run(direct)
+  const sheet = await actionSheetController.create({
+    header: 'Ajouter au projet',
+    buttons: [
+      ...creations.value.map((a) => ({ text: NEW_LABELS[a]!, icon: ACTION_ICONS[a], handler: () => run(a) })),
+      { text: 'Annuler', role: 'cancel' },
+    ],
+  })
+  await sheet.present()
+}
+
+// Description longue repliée
+const descriptionOpen = ref(false)
+const longDescription = computed(() => (project.value?.description ?? '').length > 220 || (project.value?.description ?? '').split('\n').length > 4)
+
 const shortDate = (iso: string | null | undefined) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR') : '')
 
 const route = computed(() =>
@@ -264,37 +340,35 @@ onMounted(async () => {
       </div>
 
       <template v-else>
-        <IonList v-if="tab === 'info'" inset>
-          <IonItem>
-            <ClientLogo slot="start" :name="project.name" :url="project.logo_url" :size="56" />
-            <IonLabel class="ion-text-wrap">
+        <template v-if="tab === 'info'">
+          <div class="summary">
+            <ClientLogo :name="project.name" :url="project.logo_url" :size="52" />
+            <div class="summary-text">
               <h1>{{ project.name }}</h1>
-              <p>{{ project.client?.name }}</p>
-            </IonLabel>
-            <IonBadge slot="end" :color="projectStatusColor(project.status.value)">{{ project.status.label }}</IonBadge>
-          </IonItem>
-          <IonItem v-if="auth.canAny(['sites.view', 'sites.view.own'])" :router-link="{ name: 'site', params: { projectId: project.id } }" detail>
-            <IonLabel>Chantier : systèmes et équipements</IonLabel>
-          </IonItem>
-          <IonItem v-if="canAddEquipment" :router-link="{ name: 'equipment-new', params: { projectId: project.id } }" detail>
-            <IonIcon slot="start" :icon="constructOutline" color="primary" aria-hidden="true" />
-            <IonLabel>Ajouter un équipement au chantier</IonLabel>
-          </IonItem>
-          <IonItem v-if="project.client" :router-link="{ name: 'client', params: { id: project.client.id } }" detail>
-            <IonLabel>Fiche du client</IonLabel>
-          </IonItem>
-          <IonItem v-if="project.manager">
-            <IonLabel>Chef de projet</IonLabel>
-            <IonNote slot="end">{{ project.manager.full_name }}</IonNote>
-          </IonItem>
-          <IonItem v-if="project.start_date || project.end_date">
-            <IonLabel>Période</IonLabel>
-            <IonNote slot="end">{{ periodLabel(project.start_date, project.end_date) }}</IonNote>
-          </IonItem>
-          <IonItem v-if="project.description">
-            <IonLabel class="ion-text-wrap"><MarkdownView :text="project.description" /></IonLabel>
-          </IonItem>
-        </IonList>
+              <RouterLink v-if="project.client" :to="{ name: 'client', params: { id: project.client.id } }" class="client">{{ project.client.name }}</RouterLink>
+              <p class="facts">
+                <IonBadge :color="projectStatusColor(project.status.value)">{{ project.status.label }}</IonBadge>
+                <span v-if="project.manager">{{ project.manager.full_name }}</span>
+                <span v-if="project.start_date || project.end_date">{{ periodLabel(project.start_date, project.end_date) }}</span>
+              </p>
+            </div>
+          </div>
+
+          <div v-if="actions.length" class="quick">
+            <button v-for="a in actions" :key="a" type="button" class="quick-btn" @click="run(a)">
+              <IonIcon :icon="ACTION_ICONS[a]" aria-hidden="true" />
+              <span>{{ ACTION_LABELS[a] }}</span>
+            </button>
+          </div>
+
+          <div v-if="project.description" class="description-block">
+            <div class="description" :class="{ clamped: longDescription && !descriptionOpen }"><MarkdownView :text="project.description" /></div>
+            <IonButton v-if="longDescription" size="small" fill="clear" @click="descriptionOpen = !descriptionOpen">
+              <IonIcon slot="end" :icon="descriptionOpen ? chevronUp : chevronDown" />
+              {{ descriptionOpen ? 'Réduire' : 'Voir tout' }}
+            </IonButton>
+          </div>
+        </template>
 
         <IonList v-if="tab === 'info'" inset>
           <IonListHeader>
@@ -314,10 +388,6 @@ onMounted(async () => {
               <p>Position GPS</p>
               <h3>{{ project.latitude }}, {{ project.longitude }}</h3>
             </IonLabel>
-          </IonItem>
-          <IonItem v-if="route" :href="route" target="_blank" detail>
-            <IonIcon slot="start" :icon="navigateOutline" color="primary" aria-hidden="true" />
-            <IonLabel>Itinéraire vers le chantier</IonLabel>
           </IonItem>
           <IonItem v-if="project.can_update" lines="none">
             <IonButton size="small" :disabled="locating" @click="capturePosition">
@@ -345,10 +415,6 @@ onMounted(async () => {
         <IonList v-if="tab === 'journals'" inset>
           <IonListHeader>
             <IonLabel>Rapports d'intervention</IonLabel>
-            <IonButton v-if="auth.can('journals.create')" :router-link="{ name: 'journal-new', query: { project_id: project.id } }">
-              <IonIcon slot="start" :icon="addCircleOutline" />
-              Nouveau
-            </IonButton>
           </IonListHeader>
           <IonItem v-for="p in pendingJournals" :key="p.id">
             <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" aria-hidden="true" />
@@ -368,17 +434,13 @@ onMounted(async () => {
             <IonBadge slot="end" color="medium">{{ j.type.label }}</IonBadge>
           </IonItem>
           <IonItem v-if="!projectJournals.length && !pendingJournals.length">
-            <IonLabel color="medium" class="ion-text-wrap">Aucun rapport. Touchez « Nouveau » pour noter une intervention sur ce projet, même sans réseau.</IonLabel>
+            <IonLabel color="medium" class="ion-text-wrap">Aucun rapport. Touchez « + » pour noter une intervention sur ce projet, même sans réseau.</IonLabel>
           </IonItem>
         </IonList>
 
         <IonList v-if="tab === 'tasks'" inset>
           <IonListHeader>
             <IonLabel>Tâches</IonLabel>
-            <IonButton v-if="auth.can('tasks.create')" :router-link="{ name: 'task-new', query: { project_id: project.id } }">
-              <IonIcon slot="start" :icon="addCircleOutline" />
-              Nouvelle
-            </IonButton>
           </IonListHeader>
           <IonItem v-for="p in pendingTasks" :key="p.id">
             <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" aria-hidden="true" />
@@ -410,7 +472,7 @@ onMounted(async () => {
           <IonListHeader><IonLabel>Notes</IonLabel></IonListHeader>
           <template v-if="project.can_update">
             <IonItem>
-              <IonTextarea v-model="newNote" placeholder="Ajouter une note (même sans réseau)" :auto-grow="true" />
+              <IonTextarea ref="noteInput" v-model="newNote" placeholder="Ajouter une note (même sans réseau)" :auto-grow="true" />
             </IonItem>
             <IonItem v-if="newNote.trim()" lines="none">
               <IonButton slot="end" :disabled="saving" @click="addNote">Ajouter</IonButton>
@@ -468,11 +530,82 @@ onMounted(async () => {
         </IonList>
         <CommentsSection v-if="tab === 'comments'" type="projects" :id="project.id" />
       </template>
+      <IonFab v-if="project && creations.length" slot="fixed" vertical="bottom" horizontal="end">
+        <IonFabButton aria-label="Ajouter au projet" @click="onFab"><IonIcon :icon="add" /></IonFabButton>
+      </IonFab>
     </IonContent>
   </IonPage>
 </template>
 
 <style scoped>
+.summary {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 1rem 1rem 0.5rem;
+}
+
+.summary-text {
+  min-width: 0;
+}
+
+.summary h1 {
+  font-size: 1.2rem;
+  margin: 0;
+}
+
+.client {
+  display: inline-block;
+  margin-top: 0.15rem;
+  color: var(--ion-color-primary);
+  text-decoration: none;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ion-color-medium);
+}
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+}
+
+.quick-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.7rem 0.25rem;
+  border: 1px solid var(--ion-color-light-shade, #d7d8da);
+  border-radius: 0.75rem;
+  background: var(--ion-item-background, var(--ion-background-color));
+  color: var(--ion-text-color);
+  font-size: 0.8rem;
+}
+
+.quick-btn ion-icon {
+  font-size: 1.4rem;
+  color: var(--ion-color-primary);
+}
+
+.description-block {
+  padding: 0 1rem;
+}
+
+.description.clamped {
+  max-height: 6.5em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
 .count {
   margin-left: 0.35rem;
   padding: 0 0.4rem;

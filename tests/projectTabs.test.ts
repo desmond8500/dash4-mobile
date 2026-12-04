@@ -15,3 +15,14 @@ describe('onglets de la fiche projet', () => {
     expect(projectTabFromSlug('devis', tabs)).toBe('info')
   })
 })
+
+describe('actions rapides du projet', () => {
+  it('garde les actions permises dans l’ordre du terrain et crée directement dans le bon onglet', async () => {
+    const { projectActions, directCreate } = await import('../src/utils/projectTabs')
+    const actions = projectActions({ route: true, journal: true, task: false, equipment: true, site: true, note: true })
+    expect(actions).toEqual(['route', 'journal', 'equipment', 'site', 'note'])
+    expect(directCreate('journals', actions)).toBe('journal')
+    expect(directCreate('tasks', actions)).toBeNull()
+    expect(directCreate('info', actions)).toBeNull()
+  })
+})

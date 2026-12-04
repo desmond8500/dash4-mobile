@@ -51,3 +51,26 @@ export function projectTabFromSlug(slug: unknown, tabs: ProjectTabEntry[]): Proj
   const found = ORDER.find((t) => PROJECT_TAB_SLUGS[t] === slug)
   return found && tabs.some((t) => t.value === found) ? found : 'info'
 }
+
+/** Actions rapides de la fiche projet, dans l'ordre d'usage sur le terrain. */
+export type ProjectAction = 'route' | 'journal' | 'task' | 'equipment' | 'site' | 'note'
+
+export function projectActions(can: {
+  route: boolean
+  journal: boolean
+  task: boolean
+  equipment: boolean
+  site: boolean
+  note: boolean
+}): ProjectAction[] {
+  const order: ProjectAction[] = ['route', 'journal', 'task', 'equipment', 'site', 'note']
+  return order.filter((a) => can[a])
+}
+
+/** Création proposée par le bouton « + » : directe dans les onglets Rapports et Tâches, au choix ailleurs. */
+export function directCreate(tab: ProjectTab, actions: ProjectAction[]): ProjectAction | null {
+  if (tab === 'journals' && actions.includes('journal')) return 'journal'
+  if (tab === 'tasks' && actions.includes('task')) return 'task'
+  if (tab === 'notes' && actions.includes('note')) return 'note'
+  return null
+}
