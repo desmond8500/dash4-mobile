@@ -92,6 +92,12 @@ export const router = createRouter({
           meta: { accountTypes: ['manager'], permissions: ['projects.view', 'projects.view.own'] },
         },
         {
+          path: 'projets/nouveau',
+          name: 'project-new',
+          component: () => import('@/views/projects/ProjectFormPage.vue'),
+          meta: { accountTypes: ['manager'], permissions: ['projects.create'] },
+        },
+        {
           path: 'projets/:id(\\d+)',
           name: 'project',
           component: () => import('@/views/projects/ProjectDetailPage.vue'),

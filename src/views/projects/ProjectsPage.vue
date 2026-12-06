@@ -7,7 +7,10 @@ import {
   IonBadge,
   IonButtons,
   IonContent,
+  IonFab,
+  IonFabButton,
   IonHeader,
+  IonListHeader,
   IonIcon,
   IonItem,
   IonLabel,
@@ -24,7 +27,8 @@ import {
   IonToolbar,
   type RefresherCustomEvent,
 } from '@ionic/vue'
-import { calendarOutline, personOutline, star } from 'ionicons/icons'
+import { add, calendarOutline, cloudUploadOutline, personOutline, star } from 'ionicons/icons'
+import { useAuthStore } from '@/stores/auth'
 import { useProjectsStore } from '@/stores/projects'
 import { matchesSearch } from '@/offline/collection'
 import ClientLogo from '@/components/ClientLogo.vue'
@@ -32,6 +36,7 @@ import { projectStatusColor } from '@/utils/projects'
 
 const viewMode = useViewMode('projects')
 const store = useProjectsStore()
+const auth = useAuthStore()
 const segment = ref<'active' | 'all'>('active')
 const search = ref('')
 
@@ -81,6 +86,18 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
         <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
       </IonRefresher>
 
+      <IonList v-if="store.pendingProjects.length">
+        <IonListHeader><IonLabel>En attente d'envoi</IonLabel></IonListHeader>
+        <IonItem v-for="item in store.pendingProjects" :key="item.id">
+          <IonIcon slot="start" :icon="cloudUploadOutline" color="warning" aria-hidden="true" />
+          <IonLabel>
+            <h2>{{ item.payload.name }}</h2>
+            <p v-if="item.lastError" class="error">{{ item.lastError }}</p>
+            <p v-else>Sera envoyé dès que le réseau est disponible</p>
+          </IonLabel>
+        </IonItem>
+      </IonList>
+
       <CardList v-if="viewMode === 'cards'" :items="list" :to="(p) => ({ name: 'project', params: { id: p.id } })">
         <template #card="{ item }">
           <div class="card-head">
@@ -119,6 +136,12 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
         <IonNote>{{ syncedLabel }}</IonNote>
         <IonText v-if="store.error" color="danger"><p>{{ store.error }}</p></IonText>
       </div>
+
+      <IonFab v-if="auth.can('projects.create')" slot="fixed" vertical="bottom" horizontal="end">
+        <IonFabButton :router-link="{ name: 'project-new' }" aria-label="Nouveau projet">
+          <IonIcon :icon="add" />
+        </IonFabButton>
+      </IonFab>
     </IonContent>
   </IonPage>
 </template>
@@ -126,5 +149,9 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
 <style scoped>
 h2 ion-icon {
   vertical-align: -2px;
+}
+
+.error {
+  color: var(--ion-color-danger);
 }
 </style>

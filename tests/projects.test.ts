@@ -47,3 +47,39 @@ describe('localisation du chantier', () => {
     expect(mapUrl(14.7, -17.4)).toContain('mlat=14.7&mlon=-17.4')
   })
 })
+
+describe('nouveau projet sur le téléphone', () => {
+  const form = {
+    name: '  Vidéosurveillance entrepôt ',
+    clientId: 4 as number | null,
+    status: 'planned' as const,
+    startDate: '2026-12-08T00:00:00',
+    endDate: '',
+    address: ' Zone industrielle ',
+    description: '',
+    latitude: null as number | null,
+    longitude: null as number | null,
+  }
+
+  it('prépare le projet à envoyer : champs vides omis, dates courtes, position si prise', async () => {
+    const { buildProjectPayload } = await import('../src/utils/forms')
+    expect(buildProjectPayload(form)).toEqual({
+      name: 'Vidéosurveillance entrepôt',
+      client_id: 4,
+      status: 'planned',
+      start_date: '2026-12-08',
+      end_date: null,
+      address: 'Zone industrielle',
+      description: null,
+    })
+    expect(buildProjectPayload({ ...form, latitude: 14.69, longitude: -17.44 })).toMatchObject({ latitude: 14.69, longitude: -17.44 })
+  })
+
+  it('signale ce qui manque', async () => {
+    const { projectFormError } = await import('../src/utils/forms')
+    expect(projectFormError({ ...form, name: ' ' })).toBe('Le nom du projet est obligatoire.')
+    expect(projectFormError({ ...form, clientId: null })).toBe('Choisissez le client.')
+    expect(projectFormError({ ...form, endDate: '2026-12-01' })).toBe('La date de fin est avant la date de début.')
+    expect(projectFormError(form)).toBeNull()
+  })
+})

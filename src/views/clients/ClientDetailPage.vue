@@ -176,6 +176,9 @@ onMounted(() => {
           <InvoiceList :invoices="clientInvoices" />
           <p v-if="!clientInvoices.length" class="empty">Aucune facture pour ce client.</p>
         </template>
+        <div v-if="tab === 'projects' && auth.can('projects.create')" class="ion-padding-horizontal">
+          <IonButton expand="block" fill="outline" :router-link="{ name: 'project-new', query: { client: client.id } }">Nouveau projet</IonButton>
+        </div>
         <p v-if="tab === 'projects' && !clientProjects.length" class="empty">Aucun projet pour ce client.</p>
         <IonList v-if="tab === 'projects' && clientProjects.length" inset>
           <IonListHeader><IonLabel>Projets</IonLabel></IonListHeader>

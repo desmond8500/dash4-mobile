@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { ACTIVE_PROJECT_STATUSES, ApiError, type Project } from '@dash4/shared'
+import { ACTIVE_PROJECT_STATUSES, ApiError, type Project, type ProjectPayload } from '@dash4/shared'
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { mergeChanges, pendingCreations, plain } from '@/offline/collection'
@@ -94,6 +94,20 @@ export const useProjectsStore = defineStore('projects', () => {
     return sorted.value.filter((p) => p.client_id === clientId)
   }
 
+  /** Projets créés sur le téléphone, pas encore envoyés. */
+  const pendingProjects = computed(() => pendingCreations(sync.pending, 'projects'))
+
+  /** Nouveau projet, même sans réseau : envoyé par la file d'attente (client_uuid contre les doublons). */
+  async function createProject(payload: ProjectPayload): Promise<void> {
+    await sync.enqueue({
+      type: 'project',
+      label: `Nouveau projet : ${payload.name}`,
+      method: 'POST',
+      path: 'projects',
+      payload: plain(payload) as unknown as Record<string, unknown>,
+    })
+  }
+
   /** Notes en attente d'envoi pour un projet. */
   function pendingNotes(projectId: number) {
     return pendingCreations(sync.pending, `projects/${projectId}/notes`)
@@ -120,5 +134,5 @@ export const useProjectsStore = defineStore('projects', () => {
   sync.onFlushed(() => void refresh())
   onWipe(reset)
 
-  return { items, sorted, active, syncedAt, loaded, syncing, error, allowed, load, refresh, find, setLocation, ofClient, pendingNotes, addNote, reset }
+  return { items, sorted, active, syncedAt, loaded, syncing, error, allowed, load, refresh, find, setLocation, ofClient, pendingProjects, createProject, pendingNotes, addNote, reset }
 })
