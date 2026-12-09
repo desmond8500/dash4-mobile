@@ -85,3 +85,8 @@ export function withPendingStatus(project: Project, pending: Array<Pick<OutboxIt
   }
   return result
 }
+
+/** Projet sans sa photo principale quand son retrait attend l'envoi. */
+export function withPendingPhotoRemoval(project: Project, pending: Array<Pick<OutboxItem, 'method' | 'path'>>): Project {
+  return pending.some((i) => i.method === 'DELETE' && i.path === `projects/${project.id}/photo`) ? { ...project, photo_url: null } : project
+}

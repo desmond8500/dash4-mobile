@@ -95,4 +95,11 @@ describe('nouveau projet sur le téléphone', () => {
     expect(withPendingStatus(project, pending)).toMatchObject({ status: { value: 'completed', label: 'Terminé' } })
     expect(withPendingStatus(project, [])).toMatchObject({ status: { value: 'planned' } })
   })
+
+  it('cache la photo du projet dont le retrait attend l\'envoi', async () => {
+    const { withPendingPhotoRemoval } = await import('../src/utils/projects')
+    const project = { id: 7, photo_url: 'https://api.test/storage/projects/photos/a.jpg' } as never
+    expect(withPendingPhotoRemoval(project, [{ method: 'DELETE', path: 'projects/7/photo' }])).toMatchObject({ photo_url: null })
+    expect(withPendingPhotoRemoval(project, [{ method: 'DELETE', path: 'projects/8/photo' }])).toMatchObject({ photo_url: 'https://api.test/storage/projects/photos/a.jpg' })
+  })
 })

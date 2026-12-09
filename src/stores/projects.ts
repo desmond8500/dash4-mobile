@@ -1,15 +1,23 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ACTIVE_PROJECT_STATUSES, ApiError, PROJECT_STATUS_LABELS, type Project, type ProjectPayload, type ProjectStatus } from '@dash4/shared'
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { mergeChanges, pendingCreations, plain } from '@/offline/collection'
-import { withPendingLocation, withPendingStatus, type ProjectLocation } from '@/utils/projects'
+import { withPendingLocation, withPendingPhotoRemoval, withPendingStatus, type ProjectLocation } from '@/utils/projects'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
 
 const ITEMS_KEY = 'projects.items'
 const SYNCED_AT_KEY = 'projects.syncedAt'
+const PHOTOS_KEY = 'projects.pendingPhotos'
+const photoKey = (id: string) => `projects.photo.${id}`
+
+/** Photo principale prise sur le téléphone, gardée en local jusqu'à son envoi (une par projet, la dernière). */
+interface PendingPhoto {
+  id: string
+  projectId: number
+}
 
 export const PROJECT_PERMISSIONS = ['projects.view', 'projects.view.own']
 
@@ -27,6 +35,7 @@ export const useProjectsStore = defineStore('projects', () => {
   const loaded = ref(false)
   const syncing = ref(false)
   const error = ref<string | null>(null)
+  const pendingPhotos = ref<PendingPhoto[]>([])
 
   const sorted = computed(() =>
     [...items.value].sort(
@@ -42,9 +51,10 @@ export const useProjectsStore = defineStore('projects', () => {
 
   async function load(): Promise<void> {
     if (loaded.value || !allowed()) return
-    const [stored, at] = await Promise.all([kv.get<Project[]>(ITEMS_KEY), kv.get<string>(SYNCED_AT_KEY)])
+    const [stored, at, photos] = await Promise.all([kv.get<Project[]>(ITEMS_KEY), kv.get<string>(SYNCED_AT_KEY), kv.get<PendingPhoto[]>(PHOTOS_KEY)])
     items.value = stored ?? []
     syncedAt.value = at ?? null
+    pendingPhotos.value = photos ?? []
     loaded.value = true
   }
 
@@ -71,7 +81,62 @@ export const useProjectsStore = defineStore('projects', () => {
   /** Projet, avec sa localisation et son statut pas encore envoyés. */
   function find(id: number): Project | undefined {
     const project = items.value.find((p) => p.id === id)
-    return project ? withPendingStatus(withPendingLocation(project, sync.pending), sync.pending) : undefined
+    return project ? withPendingPhotoRemoval(withPendingStatus(withPendingLocation(project, sync.pending), sync.pending), sync.pending) : undefined
+  }
+
+  /**
+   * Photo principale du chantier prise sur le téléphone : gardée en local et envoyée dès que le réseau est là
+   * (elle remplace une photo ou un retrait pas encore envoyés).
+   */
+  async function setPhoto(project: Project, photo: Blob): Promise<void> {
+    await dropPendingPhoto(project.id)
+    for (const old of sync.pending) {
+      if (old.method === 'DELETE' && old.path === `projects/${project.id}/photo` && !old.lastError) await sync.discard(old.id)
+    }
+    const id = globalThis.crypto.randomUUID()
+    await kv.set(photoKey(id), photo)
+    pendingPhotos.value = [...pendingPhotos.value, { id, projectId: project.id }]
+    await kv.set(PHOTOS_KEY, plain(pendingPhotos.value))
+    await uploadPhotos().catch(() => undefined)
+  }
+
+  /** Retrait de la photo principale, par la file d'attente (annule une photo pas encore envoyée). */
+  async function removePhoto(project: Project): Promise<void> {
+    await dropPendingPhoto(project.id)
+    if (!project.photo_url) return
+    await sync.enqueue({ type: 'project_photo', label: `Photo du projet ${project.name} retirée`, method: 'DELETE', path: `projects/${project.id}/photo`, payload: {} })
+  }
+
+  /** Photo en attente d'envoi pour ce projet (à afficher en attendant), ou null. */
+  async function pendingPhoto(projectId: number): Promise<Blob | null> {
+    const p = pendingPhotos.value.find((x) => x.projectId === projectId)
+    return p ? ((await kv.get<Blob>(photoKey(p.id))) ?? null) : null
+  }
+
+  async function dropPendingPhoto(projectId: number): Promise<void> {
+    for (const p of pendingPhotos.value.filter((x) => x.projectId === projectId)) await kv.delete(photoKey(p.id))
+    pendingPhotos.value = pendingPhotos.value.filter((x) => x.projectId !== projectId)
+    await kv.set(PHOTOS_KEY, plain(pendingPhotos.value))
+  }
+
+  async function uploadPhotos(): Promise<void> {
+    if (!sync.online) return
+    for (const p of [...pendingPhotos.value]) {
+      const blob = await kv.get<Blob>(photoKey(p.id))
+      if (blob) {
+        try {
+          const updated = await api.photos.upload('projects', p.projectId, blob, 'projet.jpg')
+          items.value = items.value.map((x) => (x.id === updated.id ? { ...x, photo_url: updated.photo_url } : x))
+          await kv.set(ITEMS_KEY, plain(items.value))
+        } catch (e) {
+          // Plus de réseau : on réessaiera ; refus de l'API (droit retiré, fichier refusé) : la photo est abandonnée
+          if (e instanceof ApiError && e.status === 0) return
+        }
+      }
+      await kv.delete(photoKey(p.id))
+      pendingPhotos.value = pendingPhotos.value.filter((x) => x.id !== p.id)
+      await kv.set(PHOTOS_KEY, plain(pendingPhotos.value))
+    }
   }
 
   /** Nouveau statut du projet, même sans réseau (le dernier choix remplace les précédents pas encore envoyés). */
@@ -145,10 +210,14 @@ export const useProjectsStore = defineStore('projects', () => {
     syncedAt.value = null
     loaded.value = false
     error.value = null
+    pendingPhotos.value = []
   }
+
+  // Au retour du réseau, même sans autre action en attente
+  watch(() => sync.online, (online) => online && void uploadPhotos().catch(() => undefined))
 
   sync.onFlushed(() => void refresh())
   onWipe(reset)
 
-  return { items, sorted, active, syncedAt, loaded, syncing, error, allowed, load, refresh, find, setLocation, setStatus, ofClient, pendingProjects, createProject, pendingNotes, addNote, reset }
+  return { items, sorted, active, syncedAt, loaded, syncing, error, allowed, load, refresh, find, setLocation, setStatus, setPhoto, removePhoto, pendingPhoto, pendingPhotos, ofClient, pendingProjects, createProject, pendingNotes, addNote, reset }
 })

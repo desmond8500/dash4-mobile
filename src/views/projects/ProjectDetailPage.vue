@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import LinkedContacts from '@/components/LinkedContacts.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   IonBackButton,
@@ -55,6 +55,8 @@ import {
   linkOutline,
   navigateOutline,
   pinOutline,
+  cameraOutline,
+  trashOutline,
 } from 'ionicons/icons'
 import { PROJECT_STATUS_LABELS, type Document, type ProjectStatus } from '@dash4/shared'
 import { api } from '@/services/api'
@@ -137,6 +139,44 @@ async function say(message: string, color?: string): Promise<void> {
   const t = await toastController.create({ message, duration: 3000, position: 'top', color })
   await t.present()
 }
+// Photo principale du chantier : prise ou choisie sur le téléphone, envoyée dès que le réseau est là
+const photoInput = ref<HTMLInputElement | null>(null)
+const localPhotoUrl = ref<string | null>(null)
+const photoPending = computed(() => store.pendingPhotos.some((p) => p.projectId === projectId.value))
+const photoUrl = computed(() => localPhotoUrl.value ?? project.value?.photo_url ?? null)
+
+async function showPendingPhoto(): Promise<void> {
+  if (localPhotoUrl.value) URL.revokeObjectURL(localPhotoUrl.value)
+  const blob = photoPending.value ? await store.pendingPhoto(projectId.value) : null
+  localPhotoUrl.value = blob ? URL.createObjectURL(blob) : null
+}
+watch(photoPending, () => void showPendingPhoto())
+onBeforeUnmount(() => localPhotoUrl.value && URL.revokeObjectURL(localPhotoUrl.value))
+
+async function onPhoto(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || !project.value?.can_update) return
+  if (!file.type.startsWith('image/')) return say('Choisissez une image (JPEG, PNG, WebP ou HEIC).', 'warning')
+  if (file.size > 10 * 1024 * 1024) return say('Photo trop lourde (10 Mo au plus).', 'warning')
+  await store.setPhoto(project.value, file)
+  await showPendingPhoto()
+  await say(sync.online ? 'Photo du projet enregistrée.' : 'Photo enregistrée, envoyée dès le retour du réseau.', 'success')
+}
+
+async function removePhoto(): Promise<void> {
+  if (!project.value) return
+  const alert = await alertController.create({
+    header: 'Retirer la photo du projet ?',
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      { text: 'Retirer', role: 'destructive', handler: () => void store.removePhoto(project.value!).then(showPendingPhoto) },
+    ],
+  })
+  await alert.present()
+}
+
 async function savedLocation(): Promise<void> {
   await say(sync.online ? 'Localisation enregistrée.' : 'Localisation gardée sur le téléphone, envoyée dès le retour du réseau.')
 }
@@ -358,6 +398,7 @@ onMounted(async () => {
   void invoices.load().then(() => invoices.refresh()).catch(() => undefined)
   void journals.load()
   void tasks.load()
+  void showPendingPhoto()
 })
 </script>
 
@@ -388,6 +429,21 @@ onMounted(async () => {
 
       <template v-else>
         <template v-if="tab === 'info'">
+          <div v-if="photoUrl || project.can_update" class="cover" :class="{ empty: !photoUrl }">
+            <img v-if="photoUrl" :src="photoUrl" :alt="`Photo du projet ${project.name}`" />
+            <IonBadge v-if="photoPending" color="warning" class="cover-pending">
+              <IonIcon :icon="cloudOfflineOutline" aria-hidden="true" /> En attente d'envoi
+            </IonBadge>
+            <div v-if="project.can_update" class="cover-actions">
+              <IonButton size="small" :fill="photoUrl ? 'solid' : 'outline'" color="light" @click="photoInput?.click()">
+                <IonIcon slot="start" :icon="cameraOutline" aria-hidden="true" />{{ photoUrl ? 'Changer la photo' : 'Ajouter une photo du projet' }}
+              </IonButton>
+              <IonButton v-if="photoUrl" size="small" color="light" aria-label="Retirer la photo" @click="removePhoto">
+                <IonIcon slot="icon-only" :icon="trashOutline" aria-hidden="true" />
+              </IonButton>
+            </div>
+            <input ref="photoInput" type="file" accept="image/*" capture="environment" hidden @change="onPhoto" />
+          </div>
           <div class="summary">
             <ClientLogo :name="project.name" :url="project.logo_url" :size="52" />
             <div class="summary-text">
@@ -595,6 +651,37 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.cover {
+  position: relative;
+  height: 180px;
+  background: var(--ion-color-light);
+  overflow: hidden;
+}
+.cover.empty {
+  height: auto;
+  padding: 0.75rem 1rem 0;
+  background: none;
+}
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cover-pending {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+}
+.cover:not(.empty) .cover-actions {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+}
+.cover-actions {
+  display: flex;
+  gap: 0.25rem;
+}
 .summary {
   display: flex;
   gap: 0.75rem;
