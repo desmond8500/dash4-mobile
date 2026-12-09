@@ -82,4 +82,17 @@ describe('nouveau projet sur le téléphone', () => {
     expect(projectFormError({ ...form, endDate: '2026-12-01' })).toBe('La date de fin est avant la date de début.')
     expect(projectFormError(form)).toBeNull()
   })
+
+  it('affiche le statut choisi hors ligne en attendant son envoi (dernier choix gagnant)', async () => {
+    const { withPendingStatus } = await import('../src/utils/projects')
+    const project = { id: 7, status: { value: 'planned', label: 'À venir' } } as never
+    const pending = [
+      { method: 'PATCH' as const, path: 'projects/7', payload: { status: 'in_progress' } },
+      { method: 'PATCH' as const, path: 'projects/8', payload: { status: 'cancelled' } },
+      { method: 'PATCH' as const, path: 'projects/7', payload: { latitude: 14.1 } },
+      { method: 'PATCH' as const, path: 'projects/7', payload: { status: 'completed' } },
+    ]
+    expect(withPendingStatus(project, pending)).toMatchObject({ status: { value: 'completed', label: 'Terminé' } })
+    expect(withPendingStatus(project, [])).toMatchObject({ status: { value: 'planned' } })
+  })
 })

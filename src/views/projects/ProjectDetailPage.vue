@@ -56,7 +56,7 @@ import {
   navigateOutline,
   pinOutline,
 } from 'ionicons/icons'
-import type { Document } from '@dash4/shared'
+import { PROJECT_STATUS_LABELS, type Document, type ProjectStatus } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useProjectsStore } from '@/stores/projects'
 import { useSyncStore } from '@/stores/sync'
@@ -271,6 +271,26 @@ async function onFab(): Promise<void> {
   await sheet.present()
 }
 
+// Statut : changé depuis le badge, envoyé par la file d'attente (même hors ligne)
+async function changeStatus(): Promise<void> {
+  const current = project.value
+  if (!current?.can_update) return
+  const sheet = await actionSheetController.create({
+    header: 'Statut du projet',
+    buttons: [
+      ...(Object.entries(PROJECT_STATUS_LABELS) as Array<[ProjectStatus, string]>).map(([value, label]) => ({
+        text: value === current.status.value ? `${label} (actuel)` : label,
+        role: value === 'cancelled' ? 'destructive' : undefined,
+        handler: () => {
+          if (value !== current.status.value) void store.setStatus(current, value)
+        },
+      })),
+      { text: 'Annuler', role: 'cancel' },
+    ],
+  })
+  await sheet.present()
+}
+
 // Description longue repliée
 const descriptionOpen = ref(false)
 const longDescription = computed(() => (project.value?.description ?? '').length > 220 || (project.value?.description ?? '').split('\n').length > 4)
@@ -374,7 +394,10 @@ onMounted(async () => {
               <h1>{{ project.name }}</h1>
               <RouterLink v-if="project.client" :to="{ name: 'client', params: { id: project.client.id } }" class="client">{{ project.client.name }}</RouterLink>
               <p class="facts">
-                <IonBadge :color="projectStatusColor(project.status.value)">{{ project.status.label }}</IonBadge>
+                <button v-if="project.can_update" type="button" class="status-btn" aria-label="Changer le statut du projet" @click="changeStatus">
+                  <IonBadge :color="projectStatusColor(project.status.value)">{{ project.status.label }} <IonIcon :icon="chevronDown" aria-hidden="true" /></IonBadge>
+                </button>
+                <IonBadge v-else :color="projectStatusColor(project.status.value)">{{ project.status.label }}</IonBadge>
                 <span v-if="project.manager">{{ project.manager.full_name }}</span>
                 <span v-if="project.start_date || project.end_date">{{ periodLabel(project.start_date, project.end_date) }}</span>
               </p>
@@ -595,6 +618,16 @@ onMounted(async () => {
   text-decoration: none;
 }
 
+.status-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.status-btn ion-icon {
+  vertical-align: middle;
+  font-size: 0.85em;
+}
 .facts {
   display: flex;
   flex-wrap: wrap;

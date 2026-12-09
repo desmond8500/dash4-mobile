@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { ACTIVE_PROJECT_STATUSES, ApiError, type Project, type ProjectPayload } from '@dash4/shared'
+import { ACTIVE_PROJECT_STATUSES, ApiError, PROJECT_STATUS_LABELS, type Project, type ProjectPayload, type ProjectStatus } from '@dash4/shared'
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { mergeChanges, pendingCreations, plain } from '@/offline/collection'
-import { withPendingLocation, type ProjectLocation } from '@/utils/projects'
+import { withPendingLocation, withPendingStatus, type ProjectLocation } from '@/utils/projects'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
 
@@ -68,10 +68,26 @@ export const useProjectsStore = defineStore('projects', () => {
     }
   }
 
-  /** Projet, avec sa localisation pas encore envoyée. */
+  /** Projet, avec sa localisation et son statut pas encore envoyés. */
   function find(id: number): Project | undefined {
     const project = items.value.find((p) => p.id === id)
-    return project ? withPendingLocation(project, sync.pending) : undefined
+    return project ? withPendingStatus(withPendingLocation(project, sync.pending), sync.pending) : undefined
+  }
+
+  /** Nouveau statut du projet, même sans réseau (le dernier choix remplace les précédents pas encore envoyés). */
+  async function setStatus(project: Project, status: ProjectStatus): Promise<void> {
+    for (const old of sync.pending) {
+      if (old.method === 'PATCH' && old.path === `projects/${project.id}` && !old.lastError && Object.keys(old.payload).every((k) => k === 'status')) {
+        await sync.discard(old.id)
+      }
+    }
+    await sync.enqueue({
+      type: 'project_status',
+      label: `Projet ${project.name} : ${PROJECT_STATUS_LABELS[status] ?? status}`,
+      method: 'PATCH',
+      path: `projects/${project.id}`,
+      payload: { status },
+    })
   }
 
   /** Adresse et position GPS du chantier, envoyées par la file d'attente (la dernière remplace les précédentes). */
@@ -134,5 +150,5 @@ export const useProjectsStore = defineStore('projects', () => {
   sync.onFlushed(() => void refresh())
   onWipe(reset)
 
-  return { items, sorted, active, syncedAt, loaded, syncing, error, allowed, load, refresh, find, setLocation, ofClient, pendingProjects, createProject, pendingNotes, addNote, reset }
+  return { items, sorted, active, syncedAt, loaded, syncing, error, allowed, load, refresh, find, setLocation, setStatus, ofClient, pendingProjects, createProject, pendingNotes, addNote, reset }
 })

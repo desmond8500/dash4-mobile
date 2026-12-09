@@ -1,4 +1,4 @@
-import type { Project, ProjectStatus } from '@dash4/shared'
+import { PROJECT_STATUS_LABELS, type Project, type ProjectStatus } from '@dash4/shared'
 import type { OutboxItem } from '@/offline/outbox'
 
 export function projectStatusColor(status: ProjectStatus): string {
@@ -73,4 +73,15 @@ export function withPendingLocation(project: Project, pending: Array<Pick<Outbox
 /** Lien vers la carte (OpenStreetMap) pour vérifier un point. */
 export function mapUrl(lat: number | null, lng: number | null): string | null {
   return lat !== null && lng !== null ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}` : null
+}
+
+/** Projet tel qu'il sera une fois son changement de statut en attente envoyé (dernier choix gagnant). */
+export function withPendingStatus(project: Project, pending: Array<Pick<OutboxItem, 'method' | 'path' | 'payload'>>): Project {
+  let result = project
+  for (const item of pending) {
+    if (item.method !== 'PATCH' || item.path !== `projects/${project.id}` || !('status' in item.payload)) continue
+    const value = item.payload.status as ProjectStatus
+    result = { ...result, status: { value, label: PROJECT_STATUS_LABELS[value] ?? value } }
+  }
+  return result
 }
