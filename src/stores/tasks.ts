@@ -65,6 +65,20 @@ export const useTasksStore = defineStore('tasks', () => {
     await sync.enqueue({ type: 'task', label: `Tâche « ${task.title} » : ${status === 'done' ? 'terminée' : status === 'in_progress' ? 'en cours' : status === 'blocked' ? 'bloquée' : 'rouverte'}`, method: 'PATCH', path: `tasks/${task.id}`, payload: { status } })
   }
 
+  /** Créneau et échéance, même sans réseau (remplace un changement de dates pas encore envoyé). */
+  async function setDates(task: Task, payload: Record<string, string | null>): Promise<void> {
+    if (!Object.keys(payload).length) return
+    const dateKeys = ['starts_at', 'ends_at', 'due_date']
+    let merged = payload
+    for (const old of sync.pending) {
+      if (old.method === 'PATCH' && old.path === `tasks/${task.id}` && !old.lastError && Object.keys(old.payload).every((k) => dateKeys.includes(k))) {
+        merged = { ...(old.payload as Record<string, string | null>), ...merged }
+        await sync.discard(old.id)
+      }
+    }
+    await sync.enqueue({ type: 'task_dates', label: `Dates de la tâche « ${task.title} »`, method: 'PATCH', path: `tasks/${task.id}`, payload: merged })
+  }
+
   async function toggleSubtask(task: Task, subtaskId: number, done: boolean): Promise<void> {
     const sub = task.subtasks.find((s) => s.id === subtaskId)
     await sync.enqueue({ type: 'subtask', label: `${done ? 'Fait' : 'À refaire'} : ${sub?.title ?? 'sous-tâche'}`, method: 'PATCH', path: `subtasks/${subtaskId}`, payload: { is_done: done } })
@@ -91,5 +105,5 @@ export const useTasksStore = defineStore('tasks', () => {
   sync.onFlushed(() => void refresh().catch(() => undefined))
   onWipe(reset)
 
-  return { items, all, mine, open, openMineCount, pendingCreated, syncedAt, loaded, syncing, allowed, load, refresh, find, setStatus, toggleSubtask, addNote, create, reset }
+  return { items, all, mine, open, openMineCount, pendingCreated, syncedAt, loaded, syncing, allowed, load, refresh, find, setStatus, setDates, toggleSubtask, addNote, create, reset }
 })

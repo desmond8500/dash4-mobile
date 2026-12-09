@@ -10,6 +10,8 @@ import {
   IonContent,
   IonHeader,
   IonIcon,
+  IonInput,
+  IonModal,
   IonItem,
   IonLabel,
   IonList,
@@ -23,14 +25,14 @@ import {
   toastController,
 } from '@ionic/vue'
 import CommentsSection from '@/components/CommentsSection.vue'
-import { cameraOutline, cloudOfflineOutline, navigateOutline } from 'ionicons/icons'
+import { calendarOutline, cameraOutline, cloudOfflineOutline, navigateOutline } from 'ionicons/icons'
 import type { Note, TaskStatus } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useSyncStore } from '@/stores/sync'
 import { useTasksStore } from '@/stores/tasks'
 import { useAuthStore } from '@/stores/auth'
 import { pendingCreations } from '@/offline/collection'
-import { hours, taskColor } from '@/utils/tasks'
+import { hours, taskColor, taskDatesError, taskDatesForm, taskDatesPayload, type TaskDatesForm } from '@/utils/tasks'
 
 /** Fiche tâche : commencer, terminer, cocher les sous-tâches, noter, photographier — même sans réseau. */
 const props = defineProps<{ id: string }>()
@@ -78,6 +80,24 @@ async function setStatus(status: TaskStatus): Promise<void> {
   if (!task.value) return
   await store.setStatus(task.value, status)
   if (status === 'done') await toast(sync.online ? 'Tâche terminée.' : 'Tâche terminée, envoyée dès le retour du réseau.')
+}
+
+// Dates (créneau et échéance) : comptes qui peuvent modifier la tâche, envoyées par la file d'attente
+const datesOpen = ref(false)
+const dates = ref<TaskDatesForm>({ starts: '', ends: '', due: '' })
+const datesError = computed(() => taskDatesError(dates.value))
+
+function editDates(): void {
+  if (!task.value?.can.update) return
+  dates.value = taskDatesForm(task.value)
+  datesOpen.value = true
+}
+
+async function saveDates(): Promise<void> {
+  if (!task.value || datesError.value) return
+  await store.setDates(task.value, taskDatesPayload(task.value, dates.value))
+  datesOpen.value = false
+  await toast(sync.online ? 'Dates enregistrées.' : 'Dates enregistrées, envoyées dès le retour du réseau.')
 }
 
 async function addNote(): Promise<void> {
@@ -138,15 +158,19 @@ async function onPhoto(event: Event): Promise<void> {
         </div>
 
         <IonList inset>
-          <IonItem v-if="task.starts_at">
+          <IonItem v-if="task.starts_at" :button="task.can.update" :detail="false" @click="editDates">
             <IonLabel>Quand</IonLabel>
             <IonNote slot="end">
               {{ new Date(task.starts_at).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) }} {{ hours(task, day) }}
             </IonNote>
           </IonItem>
-          <IonItem v-if="task.due_date">
+          <IonItem v-if="task.due_date" :button="task.can.update" :detail="false" @click="editDates">
             <IonLabel>Échéance</IonLabel>
             <IonNote slot="end" :color="task.is_overdue ? 'danger' : undefined">{{ new Date(`${task.due_date}T00:00:00`).toLocaleDateString('fr-FR') }}</IonNote>
+          </IonItem>
+          <IonItem v-if="task.can.update" button :detail="false" @click="editDates">
+            <IonIcon slot="start" :icon="calendarOutline" color="primary" />
+            <IonLabel color="primary">{{ task.starts_at || task.due_date ? 'Modifier les dates' : 'Planifier ou ajouter une échéance' }}</IonLabel>
           </IonItem>
           <IonItem v-if="task.project"><IonLabel>Projet</IonLabel><IonNote slot="end">{{ task.project.name }}</IonNote></IonItem>
           <IonItem v-if="task.client"><IonLabel>Client</IonLabel><IonNote slot="end">{{ task.client.name }}</IonNote></IonItem>
@@ -213,6 +237,29 @@ async function onPhoto(event: Event): Promise<void> {
         </IonList>
         <CommentsSection type="tasks" :id="task.id" />
       </template>
+
+      <IonModal :is-open="datesOpen" :initial-breakpoint="0.75" :breakpoints="[0, 0.75, 1]" @did-dismiss="datesOpen = false">
+        <IonContent class="ion-padding">
+          <h3>Dates de la tâche</h3>
+          <IonList>
+            <IonItem>
+              <IonInput v-model="dates.starts" type="datetime-local" label="Début" label-placement="stacked" />
+              <IonButton v-if="dates.starts" slot="end" fill="clear" size="small" @click="dates.starts = ''; dates.ends = ''">Effacer</IonButton>
+            </IonItem>
+            <IonItem>
+              <IonInput v-model="dates.ends" type="datetime-local" label="Fin" label-placement="stacked" :min="dates.starts || undefined" />
+              <IonButton v-if="dates.ends" slot="end" fill="clear" size="small" @click="dates.ends = ''">Effacer</IonButton>
+            </IonItem>
+            <IonItem>
+              <IonInput v-model="dates.due" type="date" label="Échéance" label-placement="stacked" />
+              <IonButton v-if="dates.due" slot="end" fill="clear" size="small" @click="dates.due = ''">Effacer</IonButton>
+            </IonItem>
+          </IonList>
+          <IonText v-if="datesError" color="danger"><p>{{ datesError }}</p></IonText>
+          <IonButton expand="block" :disabled="!!datesError" @click="saveDates">Enregistrer</IonButton>
+          <IonButton expand="block" fill="clear" color="medium" @click="datesOpen = false">Annuler</IonButton>
+        </IonContent>
+      </IonModal>
     </IonContent>
   </IonPage>
 </template>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '@dash4/shared'
 import { visibleTabs } from '../src/tabs'
-import { buildTaskPayload, emptyTaskForm, groupTasks, hours, isOnDay, nextDays, sortForDay, taskColor, taskPill, withPending } from '../src/utils/tasks'
+import { buildTaskPayload, emptyTaskForm, groupTasks, hours, isOnDay, nextDays, sortForDay, taskColor, taskDatesError, taskDatesForm, taskDatesPayload, taskPill, withPending } from '../src/utils/tasks'
 
 const task = (patch: Partial<Task> = {}) =>
   ({
@@ -116,5 +116,20 @@ describe('nouvelle tâche sur le téléphone', () => {
     })
     expect(buildTaskPayload(form, false)).not.toHaveProperty('assignee_ids')
     expect(buildTaskPayload(emptyTaskForm(), true)).not.toHaveProperty('subtasks')
+  })
+
+  it('modifie le créneau et l\'échéance : seulement ce qui change, affiché avant l\'envoi', () => {
+    const t = task({ due_date: '2026-11-25' })
+    const form = taskDatesForm(t)
+    expect(form).toEqual({ starts: '2026-11-23T08:30', ends: '2026-11-23T12:00', due: '2026-11-25' })
+    expect(taskDatesPayload(t, form)).toEqual({})
+    expect(taskDatesPayload(t, { ...form, ends: '2026-11-24T17:00', due: '' })).toEqual({ ends_at: '2026-11-24T17:00:00', due_date: null })
+
+    expect(taskDatesError({ ...form, ends: '2026-11-23T07:00' })).toBe('La fin doit être après le début.')
+    expect(taskDatesError({ starts: '', ends: '2026-11-23T07:00', due: '' })).toBe('Indiquez aussi le début.')
+    expect(taskDatesError(form)).toBeNull()
+
+    const moved = withPending(t, [{ method: 'PATCH', path: 'tasks/5', payload: { starts_at: '2026-11-30T09:00:00', due_date: '2020-01-01' } }])
+    expect(moved).toMatchObject({ starts_at: '2026-11-30T09:00:00', ends_at: '2026-11-23T12:00:00', due_date: '2020-01-01', is_overdue: true })
   })
 })

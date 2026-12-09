@@ -27,13 +27,51 @@ export function withPending(task: Task, pending: Array<Pick<OutboxItem, 'method'
     if (item.path === `tasks/${task.id}` && typeof item.payload.status === 'string') {
       result = { ...result, status: { value: item.payload.status as TaskStatus, label: STATUS_LABELS[item.payload.status as TaskStatus] } }
     }
+    if (item.path === `tasks/${task.id}`) {
+      for (const key of DATE_KEYS) {
+        if (key in item.payload) result = { ...result, [key]: (item.payload[key] as string | null) ?? null }
+      }
+    }
     const sub = item.path.match(/^subtasks\/(\d+)$/)
     if (sub && typeof item.payload.is_done === 'boolean' && result.subtasks.some((s) => s.id === Number(sub[1]))) {
       const subtasks = result.subtasks.map((s) => (s.id === Number(sub[1]) ? { ...s, is_done: item.payload.is_done as boolean } : s))
       result = { ...result, subtasks, subtasks_done: subtasks.filter((s) => s.is_done).length }
     }
   }
+  if (result !== task && result.due_date !== task.due_date) {
+    result = { ...result, is_overdue: !!result.due_date && result.due_date < isoDay(new Date()) && !['done', 'cancelled'].includes(result.status.value) }
+  }
   return result
+}
+
+const DATE_KEYS = ['starts_at', 'ends_at', 'due_date'] as const
+
+export interface TaskDatesForm {
+  /** « AAAA-MM-JJTHH:MM » (champ date et heure), vide : pas de créneau. */
+  starts: string
+  ends: string
+  /** « AAAA-MM-JJ », vide : pas d'échéance. */
+  due: string
+}
+
+/** Champs du formulaire à partir de la tâche (heures sans les secondes). */
+export function taskDatesForm(task: Pick<Task, 'starts_at' | 'ends_at' | 'due_date'>): TaskDatesForm {
+  return { starts: task.starts_at?.slice(0, 16) ?? '', ends: task.ends_at?.slice(0, 16) ?? '', due: task.due_date?.slice(0, 10) ?? '' }
+}
+
+/** Erreur du formulaire des dates, ou null. */
+export function taskDatesError(form: TaskDatesForm): string | null {
+  if (form.ends && !form.starts) return 'Indiquez aussi le début.'
+  if (form.starts && form.ends && form.ends < form.starts) return 'La fin doit être après le début.'
+  return null
+}
+
+/** Corps de `PATCH tasks/{id}` : seulement les dates qui changent (heure locale, comme l'API). */
+export function taskDatesPayload(task: Pick<Task, 'starts_at' | 'ends_at' | 'due_date'>, form: TaskDatesForm): Record<string, string | null> {
+  const toApi = (v: string) => (v ? `${v.slice(0, 16)}:00` : null)
+  const next = { starts_at: toApi(form.starts), ends_at: toApi(form.ends), due_date: form.due || null }
+  const before = { starts_at: toApi(task.starts_at?.slice(0, 16) ?? ''), ends_at: toApi(task.ends_at?.slice(0, 16) ?? ''), due_date: task.due_date?.slice(0, 10) || null }
+  return Object.fromEntries(DATE_KEYS.filter((k) => next[k] !== before[k]).map((k) => [k, next[k]]))
 }
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
