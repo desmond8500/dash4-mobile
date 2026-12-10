@@ -5,6 +5,7 @@ import type { Client, ClientPayload, Contact, ContactPayload } from '@dash4/shar
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { mergeChanges, pendingCreations, plain, sortByFavoriteThenName } from '@/offline/collection'
+import { applyClientChanges, applyContactChanges } from '@/utils/forms'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
 
@@ -111,6 +112,52 @@ export const useClientsStore = defineStore('clients', () => {
     })
   }
 
+  /** Retire les modifications de cette fiche pas encore envoyées : la nouvelle saisie les remplace. */
+  async function discardPendingEdits(path: string): Promise<void> {
+    for (const old of sync.pending) {
+      if (old.method === 'PATCH' && old.path === path && !old.lastError) await sync.discard(old.id)
+    }
+  }
+
+  /** Modifications d'une fiche (client ou contact) en attente d'envoi, ou refusées par le serveur. */
+  function pendingEdits(path: string) {
+    return sync.pending.filter((item) => item.method === 'PATCH' && item.path === path)
+  }
+
+  /** Modification d'un client, même sans réseau : la copie du téléphone change tout de suite. */
+  async function updateClient(client: Client, payload: ClientPayload): Promise<void> {
+    const path = `clients/${client.id}`
+    await discardPendingEdits(path)
+    await sync.enqueue({
+      type: 'client-update',
+      label: `Client modifié : ${payload.name}`,
+      method: 'PATCH',
+      path,
+      payload: plain(payload) as unknown as Record<string, unknown>,
+    })
+    clients.value = clients.value.map((c) => (c.id === client.id ? applyClientChanges(c, payload) : c))
+    await kv.set(CLIENTS_KEY, plain(clients.value))
+  }
+
+  /** Modification d'un contact, même sans réseau. */
+  async function updateContact(contact: Contact, payload: ContactPayload): Promise<void> {
+    const path = `contacts/${contact.id}`
+    await discardPendingEdits(path)
+    await sync.enqueue({
+      type: 'contact-update',
+      label: `Contact modifié : ${[payload.firstname, payload.lastname].filter(Boolean).join(' ')}`,
+      method: 'PATCH',
+      path,
+      payload: plain(payload) as unknown as Record<string, unknown>,
+    })
+    contacts.value = contacts.value.map((c) => (c.id === contact.id ? applyContactChanges(c, payload) : c))
+    await kv.set(CONTACTS_KEY, plain(contacts.value))
+  }
+
+  function findContact(id: number): Contact | undefined {
+    return contacts.value.find((c) => c.id === id)
+  }
+
   function reset(): void {
     clients.value = []
     contacts.value = []
@@ -139,6 +186,10 @@ export const useClientsStore = defineStore('clients', () => {
     contactsOf,
     createClient,
     createContact,
+    updateClient,
+    updateContact,
+    findContact,
+    pendingEdits,
     reset,
   }
 })

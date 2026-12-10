@@ -79,6 +79,20 @@ export const router = createRouter({
           meta: CLIENTS_META,
         },
         {
+          path: 'clients/:id(\\d+)/modifier',
+          name: 'client-edit',
+          component: () => import('@/views/clients/ClientEditPage.vue'),
+          props: true,
+          meta: { accountTypes: ['manager'], permissions: ['clients.update'] },
+        },
+        {
+          path: 'clients/:id(\\d+)/contacts/:contactId(\\d+)/modifier',
+          name: 'contact-edit',
+          component: () => import('@/views/clients/ContactEditPage.vue'),
+          props: true,
+          meta: { accountTypes: ['manager'], permissions: ['clients.update'] },
+        },
+        {
           path: 'clients/:id(\\d+)/contacts/nouveau',
           name: 'contact-new',
           component: () => import('@/views/clients/ContactFormPage.vue'),

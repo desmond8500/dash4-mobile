@@ -9,3 +9,9 @@
 
 - [x] Photos des véhicules : photo principale en tête de fiche et dans la liste, galerie, « Prendre une photo » (aussi sans réseau, envoyée au retour du réseau)
 - [x] Photos des outils (ou de leur article) dans la liste et la fiche
+
+## Clients
+
+- [x] Modifier un client depuis le mobile — nom, type, statut, favori, adresse, téléphones et e-mails (plusieurs, avec libellé), notes ; aussi sans réseau, envoyé au retour du réseau (droit `clients.update`)
+- [x] Modifier un contact — civilité, prénom, nom, fonction, société, téléphone et e-mail principaux, autres numéros et adresses, notes
+- [ ] Changer le logo du client depuis le téléphone

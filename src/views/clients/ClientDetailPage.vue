@@ -29,6 +29,7 @@ import {
   addCircleOutline,
   callOutline,
   cloudUploadOutline,
+  createOutline,
   locationOutline,
   mailOutline,
   personAddOutline,
@@ -36,6 +37,7 @@ import {
 import type { Contact } from '@dash4/shared'
 import { useAuthStore } from '@/stores/auth'
 import { useClientsStore } from '@/stores/clients'
+import { useSyncStore } from '@/stores/sync'
 import { useClientRequestsStore } from '@/stores/clientRequests'
 import { useProjectsStore } from '@/stores/projects'
 import { mailHref, telHref } from '@/utils/links'
@@ -65,6 +67,11 @@ const clientRequests = computed(() => requests.sorted.filter((r) => r.client_id 
 const clientId = computed(() => Number(props.id))
 const client = computed(() => store.findClient(clientId.value))
 const contacts = computed(() => store.contactsOf(clientId.value))
+const sync = useSyncStore()
+const canEdit = computed(() => auth.can('clients.update'))
+// Modification faite sur le téléphone pas encore arrivée sur le serveur (ou refusée par lui)
+const clientEdits = computed(() => store.pendingEdits(`clients/${clientId.value}`))
+const contactEdit = (id: number) => store.pendingEdits(`contacts/${id}`)[0]
 const pendingContacts = computed(() =>
   store.pendingContacts.filter((item) => item.payload.client_id === clientId.value),
 )
@@ -125,6 +132,11 @@ onMounted(() => {
           <IonBackButton default-href="/clients" text="Clients" />
         </IonButtons>
         <IonTitle>{{ client?.name ?? 'Client' }}</IonTitle>
+        <IonButtons v-if="client && canEdit" slot="end">
+          <IonButton :router-link="{ name: 'client-edit', params: { id: client.id } }" aria-label="Modifier le client">
+            <IonIcon slot="icon-only" :icon="createOutline" />
+          </IonButton>
+        </IonButtons>
       </IonToolbar>
       <IonToolbar v-if="client">
         <IonSegment :value="tab" scrollable @ion-change="(e) => (tab = e.detail.value as ClientTab)">
@@ -142,6 +154,12 @@ onMounted(() => {
 
       <template v-else>
         <IonList v-if="tab === 'info'" inset>
+          <IonItem v-for="edit in clientEdits" :key="edit.id" lines="full">
+            <IonIcon slot="start" :icon="cloudUploadOutline" :color="edit.lastError ? 'danger' : 'warning'" aria-hidden="true" />
+            <IonLabel class="ion-text-wrap">
+              <p>{{ edit.lastError ? `Modification refusée : ${edit.lastError}` : sync.online ? 'Modification en cours d\'envoi' : 'Modification en attente d\'envoi' }}</p>
+            </IonLabel>
+          </IonItem>
           <IonItem>
             <ClientLogo slot="start" :name="client.name" :url="client.logo_url" :size="56" />
             <IonLabel>
@@ -267,6 +285,15 @@ onMounted(() => {
                 <IonButton v-if="contactEmails(item)[0]" size="small" fill="outline" :href="mailHref(contactEmails(item)[0]!)">
                   <IonIcon slot="start" :icon="mailOutline" /> E-mail
                 </IonButton>
+                <IonButton
+                  v-if="canEdit"
+                  size="small"
+                  fill="clear"
+                  :router-link="{ name: 'contact-edit', params: { id: client.id, contactId: item.id } }"
+                  :aria-label="`Modifier ${item.full_name}`"
+                >
+                  <IonIcon slot="icon-only" :icon="createOutline" />
+                </IonButton>
               </div>
             </template>
           </CardList>
@@ -274,6 +301,9 @@ onMounted(() => {
             <IonLabel class="ion-text-wrap">
               <h3>{{ contact.civility ? `${contact.civility.label} ` : '' }}{{ contact.full_name }}</h3>
               <p v-if="contact.job_title">{{ contact.job_title }}</p>
+              <p v-if="contactEdit(contact.id)" :class="contactEdit(contact.id)!.lastError ? 'edit-error' : 'edit-pending'">
+                {{ contactEdit(contact.id)!.lastError ? `Modification refusée : ${contactEdit(contact.id)!.lastError}` : 'Modification en attente d\'envoi' }}
+              </p>
               <p v-for="number in contactPhones(contact)" :key="number">
                 <a :href="telHref(number)">{{ number }}</a>
               </p>
@@ -289,6 +319,15 @@ onMounted(() => {
               aria-label="Appeler"
             >
               <IonIcon slot="icon-only" :icon="callOutline" />
+            </IonButton>
+            <IonButton
+              v-if="canEdit"
+              slot="end"
+              fill="clear"
+              :router-link="{ name: 'contact-edit', params: { id: client.id, contactId: contact.id } }"
+              :aria-label="`Modifier ${contact.full_name}`"
+            >
+              <IonIcon slot="icon-only" :icon="createOutline" />
             </IonButton>
           </IonItem>
 
@@ -314,6 +353,12 @@ onMounted(() => {
   text-align: center;
   color: var(--ion-color-medium);
   padding: 1rem;
+}
+.edit-pending {
+  color: var(--ion-color-warning-shade);
+}
+.edit-error {
+  color: var(--ion-color-danger);
 }
 .notes {
   white-space: pre-line;
