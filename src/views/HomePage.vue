@@ -27,13 +27,27 @@ import {
   useIonRouter,
 } from '@ionic/vue'
 import { computed, onMounted, ref } from 'vue'
-import { cubeOutline, notificationsOutline } from 'ionicons/icons'
-import emblem from '@/assets/logo/tyto-emblem.png'
+import {
+  briefcaseOutline,
+  chatbubblesOutline,
+  checkboxOutline,
+  chevronForward,
+  cubeOutline,
+  documentTextOutline,
+  locationOutline,
+  notificationsOutline,
+  play,
+  statsChartOutline,
+  timeOutline,
+  todayOutline,
+} from 'ionicons/icons'
+import teamArt from '@/assets/team.webp'
+import siteArt from '@/assets/site.webp'
 import { useClientsStore } from '@/stores/clients'
 import { useProjectsStore } from '@/stores/projects'
 import { useQuotesStore } from '@/stores/quotes'
 import { useStockStore } from '@/stores/stock'
-import { homeSearch, quickActions, type QuickAction } from '@/utils/home'
+import { homeSearch, quickActions, todayIntervention, trendPercent, upcomingTasks, whenLabel, type QuickAction } from '@/utils/home'
 import { hours, nextDays, sortForDay, taskColor } from '@/utils/tasks'
 import { scannerSupported } from '@/utils/stock'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
@@ -68,6 +82,50 @@ async function openNotification(n: AppNotification): Promise<void> {
   const target = notificationRoute(n)
   if (target) ionRouter.push(target)
 }
+const isTech = computed(() => auth.user?.account_type.value === 'technician')
+const todayIso = isoDay(new Date())
+
+// --- Chiffres clés : CA, projets, devis, demandes (gestionnaire) ; mes tâches (technicien) -------
+interface Stat {
+  key: string
+  label: string
+  value: string | number
+  icon: string
+  route: { name: string; query?: Record<string, string> }
+  hint?: string
+  hintTone?: 'up' | 'down' | 'late'
+  badge?: number
+}
+const stats = computed<Stat[]>(() => {
+  const w = dashboard.widgets
+  const list: Stat[] = []
+  const mineTasks: Stat | null = tasks.allowed() ? { key: 'tasks', label: 'Mes tâches', value: tasks.openMineCount, icon: checkboxOutline, route: { name: 'tasks' }, hint: 'en cours' } : null
+  if (isTech.value) {
+    if (mineTasks) list.push(mineTasks, { key: 'today', label: 'À réaliser', value: todayCount.value, icon: todayOutline, route: { name: 'tasks' }, hint: "aujourd'hui" })
+    return list
+  }
+  if (w.revenue && auth.can('prices.view')) {
+    const trend = trendPercent(w.revenue.this_month, w.revenue.last_month)
+    list.push({
+      key: 'revenue',
+      label: 'CA (mois)',
+      value: formatMoney(w.revenue.this_month),
+      icon: statsChartOutline,
+      route: { name: 'invoices' },
+      hint: trend === null ? undefined : `${trend > 0 ? '+' : ''}${trend} %`,
+      hintTone: trend !== null && trend < 0 ? 'down' : 'up',
+    })
+  }
+  if (projects.allowed()) list.push({ key: 'projects', label: 'Projets actifs', value: projects.active.length, icon: briefcaseOutline, route: { name: 'projects' } })
+  if (w.quotes) list.push({ key: 'quotes', label: 'Devis en cours', value: w.quotes.sent, icon: documentTextOutline, route: { name: 'projects' }, hint: w.quotes.drafts ? `${w.quotes.drafts} brouillon(s)` : undefined })
+  if (w.client_requests) list.push({ key: 'requests', label: 'Demandes', value: w.client_requests.open, icon: chatbubblesOutline, route: { name: 'client-requests' }, badge: w.client_requests.late || undefined })
+  if (list.length < 4 && mineTasks) list.push(mineTasks)
+  return list.slice(0, 4)
+})
+const intervention = computed(() => (tasks.allowed() ? todayIntervention(tasks.mine, todayIso) : null))
+const upcoming = computed(() => upcomingTasks(tasks.mine, intervention.value?.id ?? null, 3))
+const runningSites = computed(() => (dashboard.widgets.sites?.items ?? []).filter((p) => p.progress < 100).slice(0, 3))
+
 const todayCount = computed(() => tasks.mine.filter((t) => isOnDay(t, isoDay(new Date()))).length)
 
 // --- Recherche dans tout ce qui est sur le téléphone (marche hors ligne) ------------------------
@@ -197,14 +255,36 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
       </template>
 
       <template v-else>
-      <!-- Bandeau d'accueil TYTO -->
-      <section class="hero">
-        <img :src="emblem" alt="" class="hero-emblem" />
-        <div>
-          <h2>{{ greeting }} {{ auth.user?.firstname }}</h2>
-          <p>{{ today }}</p>
+      <!-- Bandeau d'accueil TYTO : salutation et illustration selon le profil -->
+      <section class="hero" :class="{ tech: isTech }">
+        <div class="hero-text">
+          <h2>{{ greeting }} {{ auth.user?.firstname }} <span aria-hidden="true">👋</span></h2>
+          <p>{{ isTech ? 'Espace technicien' : 'Espace gestionnaire' }} · {{ today }}</p>
         </div>
+        <img :src="isTech ? siteArt : teamArt" alt="" class="hero-art" />
       </section>
+
+      <!-- Chiffres clés du profil -->
+      <div v-if="stats.length" class="stats">
+        <button v-for="(st, i) in stats" :key="st.key" type="button" class="stat" :class="{ main: isTech && i === 0 }" @click="ionRouter.push(st.route)">
+          <IonIcon :icon="st.icon" aria-hidden="true" />
+          <span class="stat-label">{{ st.label }}</span>
+          <b class="stat-value" :class="{ long: String(st.value).length > 8 }">{{ st.value }}</b>
+          <small v-if="st.hint" class="stat-hint" :class="st.hintTone">{{ st.hint }}</small>
+          <span v-if="st.badge" class="stat-badge">{{ st.badge }}</span>
+        </button>
+      </div>
+
+      <!-- Intervention du jour -->
+      <button v-if="intervention" type="button" class="today" @click="ionRouter.push({ name: 'task', params: { id: intervention.id } })">
+        <div class="today-text">
+          <span class="today-kicker">Intervention du jour</span>
+          <b>{{ intervention.title }}</b>
+          <span v-if="intervention.project || intervention.client"><IonIcon :icon="locationOutline" aria-hidden="true" /> {{ [intervention.project?.name, intervention.project?.address ?? intervention.client?.address].filter(Boolean).join(' – ') || intervention.client?.name }}</span>
+          <span v-if="hours(intervention, todayIso)"><IonIcon :icon="timeOutline" aria-hidden="true" /> {{ hours(intervention, todayIso) }}</span>
+        </div>
+        <span class="today-go" aria-hidden="true"><IonIcon :icon="play" /></span>
+      </button>
 
       <!-- Actions rapides de terrain -->
       <div v-if="actions.length" class="actions">
@@ -213,6 +293,41 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
           <span>{{ a.label }}</span>
         </button>
       </div>
+
+      <!-- Projets en cours (avancement des chantiers) -->
+      <section v-if="!isTech && runningSites.length" class="block">
+        <div class="block-head">
+          <h3>Projets en cours</h3>
+          <IonButton fill="clear" size="small" :router-link="{ name: 'projects' }">Tout voir</IonButton>
+        </div>
+        <button v-for="p in runningSites" :key="p.id" type="button" class="row" @click="ionRouter.push({ name: 'project', params: { id: p.id } })">
+          <IonIcon :icon="briefcaseOutline" class="row-icon" aria-hidden="true" />
+          <span class="row-main">
+            <span class="row-title">{{ p.name }}</span>
+            <span class="bar"><span :style="{ width: `${p.progress}%` }" /></span>
+          </span>
+          <b class="row-pct">{{ p.progress }} %</b>
+          <IonIcon :icon="chevronForward" class="row-chev" aria-hidden="true" />
+        </button>
+      </section>
+
+      <!-- Tâches à venir -->
+      <section v-if="tasks.allowed() && upcoming.length" class="block">
+        <div class="block-head">
+          <h3>Tâches à venir</h3>
+          <IonButton fill="clear" size="small" :router-link="{ name: 'tasks' }">Tout voir</IonButton>
+        </div>
+        <button v-for="t in upcoming" :key="t.id" type="button" class="row" @click="ionRouter.push({ name: 'task', params: { id: t.id } })">
+          <span class="row-dot" :class="{ late: whenLabel(t, todayIso) === 'En retard', high: t.priority.value === 'high' }" aria-hidden="true" />
+          <span class="row-main">
+            <span class="row-title">{{ t.title }}</span>
+            <span class="row-sub">
+              {{ whenLabel(t, todayIso) }}<template v-if="t.priority.value === 'high'"> · <span class="high-text">Priorité haute</span></template><template v-if="t.project"> · {{ t.project.name }}</template>
+            </span>
+          </span>
+          <IonIcon :icon="chevronForward" class="row-chev" aria-hidden="true" />
+        </button>
+      </section>
 
       <!-- Planning de la semaine -->
       <IonCard v-if="tasks.allowed()">
@@ -360,70 +475,283 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
 }
 .hero {
   display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  margin: 0 0 0.875rem;
-  padding: 1rem 1.1rem;
-  border-radius: 18px;
-  color: #e8f3ed;
-  background:
-    radial-gradient(circle at 90% 10%, rgba(201, 162, 39, 0.22), transparent 45%),
-    linear-gradient(140deg, #0d3f2a, #0a3222);
+  align-items: stretch;
+  min-height: 140px;
+  margin: 0 0 0.75rem;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--ion-card-background, #fff);
+  border: 1px solid var(--tyto-border, rgba(0, 0, 0, 0.06));
+}
+.hero-text {
+  flex: 1;
+  min-width: 0;
+  padding: 1rem 0 1rem 1rem;
 }
 .hero h2 {
   margin: 0;
-  color: #ffffff;
   font-size: 1.3rem;
+  line-height: 1.2;
+  font-weight: 800;
 }
 .hero p {
-  margin: 0.15rem 0 0;
-  font-size: 0.85rem;
-  color: #a8c6b6;
+  margin: 0.3rem 0 0;
+  font-size: 0.78rem;
+  color: var(--ion-color-medium);
 }
 .hero p::first-letter {
   text-transform: uppercase;
 }
-.hero-emblem {
-  width: 2.75rem;
-  height: 2.75rem;
+.hero-art {
+  width: 55%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%);
+  mask-image: linear-gradient(90deg, transparent, #000 30%);
+}
+:root.ion-palette-dark .hero-art {
+  filter: brightness(0.85);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--tyto-border, rgba(0, 0, 0, 0.06));
+  border-radius: 16px;
+  background: var(--ion-card-background, #fff);
+  color: var(--ion-text-color);
+  font-family: inherit;
+  text-align: left;
+}
+.stat ion-icon {
+  font-size: 22px;
+  color: var(--ion-color-primary);
+}
+.stat-label {
+  font-size: 0.78rem;
+  color: var(--ion-color-medium);
+}
+.stat-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.stat-value.long {
+  font-size: 1.05rem;
+  padding-top: 0.2rem;
+}
+.stat-hint {
+  font-size: 0.72rem;
+  color: var(--ion-color-medium);
+}
+.stat-hint.up {
+  color: var(--ion-color-success);
+  font-weight: 700;
+}
+.stat-hint.down {
+  color: var(--ion-color-danger);
+  font-weight: 700;
+}
+.stat-badge {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.6rem;
+  min-width: 1.3rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--ion-color-danger);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.3rem;
+  text-align: center;
+}
+.stat.main {
+  background: #146a3f;
+  border-color: #146a3f;
+  color: #ffffff;
+}
+.stat.main ion-icon,
+.stat.main .stat-label,
+.stat.main .stat-hint {
+  color: #ffffff;
+}
+.stat:active,
+.row:active,
+.today:active {
+  filter: brightness(0.95);
+}
+.today {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--tyto-border, rgba(0, 0, 0, 0.06));
+  border-radius: 16px;
+  background: var(--ion-card-background, #fff);
+  color: var(--ion-text-color);
+  font-family: inherit;
+  text-align: left;
+}
+.today-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.82rem;
+}
+.today-text b {
+  font-size: 0.98rem;
+}
+.today-text ion-icon {
+  color: var(--ion-color-primary);
+  vertical-align: -2px;
+}
+.today-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ion-color-primary);
+}
+.today-go {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
   flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+  font-size: 1.2rem;
 }
 .actions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.75rem;
 }
 .action {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.375rem;
-  min-height: 78px;
-  padding: 0.625rem 0.25rem;
-  border: none;
+  gap: 0.35rem;
+  min-height: 72px;
+  padding: 0.6rem 0.25rem;
+  border: 1px solid var(--tyto-border, rgba(0, 0, 0, 0.06));
   border-radius: 14px;
-  background: var(--ion-color-primary);
-  color: var(--ion-color-primary-contrast);
+  background: var(--ion-card-background, #fff);
+  color: var(--ion-text-color);
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
   line-height: 1.15;
 }
-.action:first-child {
-  background: var(--tyto-gold);
-  color: var(--tyto-gold-contrast);
-}
-.action:nth-child(n + 4) {
-  background: var(--ion-color-light);
-  color: var(--ion-text-color);
-}
 .action ion-icon {
   font-size: 24px;
+  color: var(--ion-color-primary);
 }
 .action:active {
-  filter: brightness(0.92);
+  filter: brightness(0.94);
+}
+.block {
+  margin: 0 0 0.75rem;
+  padding: 0.35rem 0.85rem 0.4rem;
+  border: 1px solid var(--tyto-border, rgba(0, 0, 0, 0.06));
+  border-radius: 16px;
+  background: var(--ion-card-background, #fff);
+}
+.block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.block-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.6rem 0;
+  border: none;
+  border-top: 1px solid var(--tyto-border, rgba(0, 0, 0, 0.06));
+  background: none;
+  color: var(--ion-text-color);
+  font-family: inherit;
+  text-align: left;
+}
+.row-icon {
+  font-size: 20px;
+  color: var(--ion-color-primary);
+}
+.row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.row-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row-sub {
+  font-size: 0.76rem;
+  color: var(--ion-color-medium);
+}
+.high-text {
+  color: var(--ion-color-danger);
+  font-weight: 600;
+}
+.bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ion-color-primary) 14%, transparent);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ion-color-primary);
+}
+.row-pct {
+  font-size: 0.82rem;
+  color: var(--ion-color-primary);
+}
+.row-chev {
+  color: var(--ion-color-medium);
+}
+.row-dot {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex-shrink: 0;
+  border: 2px solid var(--ion-color-primary);
+  border-radius: 50%;
+}
+.row-dot.late,
+.row-dot.high {
+  border-color: var(--ion-color-danger);
 }
 .small-title {
   font-size: 1rem;
@@ -491,5 +819,16 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
   align-self: stretch;
   border-radius: 2px;
   margin-right: 0.5rem;
+}
+/* Cartes plus bas (planning, notifications, en bref…) alignées sur le style des blocs */
+ion-card {
+  margin: 0 0 0.75rem;
+  border: 1px solid var(--tyto-border, rgba(0, 0, 0, 0.06));
+  border-radius: 16px;
+  box-shadow: none;
+}
+ion-card-title {
+  font-size: 1rem;
+  font-weight: 700;
 }
 </style>

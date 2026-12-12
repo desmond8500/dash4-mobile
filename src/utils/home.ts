@@ -107,3 +107,56 @@ const CREATE_KEYS = ['request', 'journal', 'expense', 'client', 'access']
 export function createActions(accountType: 'manager' | 'technician', canAny: (p: string[]) => boolean): QuickAction[] {
   return QUICK_ACTIONS.filter((a) => CREATE_KEYS.includes(a.key) && a.accountTypes.includes(accountType) && canAny(a.permissions))
 }
+
+// --- Accueil TYTO : chiffres et tâches mises en avant ---------------------------------------------
+
+/** Évolution en % d'un mois sur l'autre (arrondie), ou null sans base de comparaison. */
+export function trendPercent(current: number, previous: number): number | null {
+  if (!previous) return null
+  return Math.round(((current - previous) / previous) * 100)
+}
+
+interface PlannedTask {
+  id: number
+  status: { value: string }
+  priority: { value: string }
+  starts_at: string | null
+  ends_at: string | null
+  due_date: string | null
+  is_overdue?: boolean
+}
+
+const OPEN_STATUSES = ['todo', 'in_progress', 'blocked']
+const onDay = (t: PlannedTask, day: string) => !!t.starts_at && t.starts_at.slice(0, 10) <= day && (t.ends_at ?? t.starts_at).slice(0, 10) >= day
+
+/** « Intervention du jour » : la tâche ouverte du jour en cours, sinon la prochaine à l'heure. */
+export function todayIntervention<T extends PlannedTask>(tasks: T[], today: string): T | null {
+  const rank = (t: T) => (t.status.value === 'in_progress' ? 0 : 1)
+  return (
+    tasks
+      .filter((t) => OPEN_STATUSES.includes(t.status.value) && onDay(t, today))
+      .sort((a, b) => rank(a) - rank(b) || (a.starts_at ?? '').localeCompare(b.starts_at ?? ''))[0] ?? null
+  )
+}
+
+/** « Tâches à venir » : tâches ouvertes datées, de la plus proche à la plus lointaine (retards d'abord). */
+export function upcomingTasks<T extends PlannedTask>(tasks: T[], exclude: number | null = null, max = 3): T[] {
+  const when = (t: T) => t.starts_at ?? (t.due_date ? `${t.due_date}T99` : '')
+  return tasks
+    .filter((t) => t.id !== exclude && OPEN_STATUSES.includes(t.status.value) && when(t))
+    .sort((a, b) => when(a).localeCompare(when(b)) || Number(b.priority.value === 'high') - Number(a.priority.value === 'high'))
+    .slice(0, max)
+}
+
+/** Quand a lieu une tâche, en clair : « Aujourd'hui », « Demain », « En retard » ou « 15 janv. ». */
+export function whenLabel(t: PlannedTask, today: string): string {
+  const day = (t.starts_at ?? t.due_date ?? '').slice(0, 10)
+  if (!day) return ''
+  if (onDay(t, today) || day === today) return "Aujourd'hui"
+  if (t.is_overdue || day < today) return 'En retard'
+  const d = new Date(`${today}T00:00:00`)
+  d.setDate(d.getDate() + 1)
+  const tomorrow = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  if (day === tomorrow) return 'Demain'
+  return new Date(`${day}T00:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+}

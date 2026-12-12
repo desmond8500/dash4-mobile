@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import LinkedContacts from '@/components/LinkedContacts.vue'
+import ProgressRing from '@/components/ProgressRing.vue'
+import siteArt from '@/assets/site.webp'
+import { useSitesStore } from '@/stores/sites'
+import { checkmarkCircle, ellipseOutline } from 'ionicons/icons'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -391,7 +395,12 @@ async function addNote(): Promise<void> {
   }
 }
 
+// Chantier (avancement et étapes), gardé sur le téléphone
+const sitesStore = useSitesStore()
+const site = computed(() => sitesStore.sites[projectId.value] ?? null)
+
 onMounted(async () => {
+  if (sitesStore.allowed()) void sitesStore.load(projectId.value).then(() => sitesStore.refresh(projectId.value)).catch(() => undefined)
   await store.load()
   if (project.value) void loadDocuments()
   void quotes.load().then(() => quotes.refresh()).catch(() => undefined)
@@ -429,14 +438,14 @@ onMounted(async () => {
 
       <template v-else>
         <template v-if="tab === 'info'">
-          <div v-if="photoUrl || project.can_update" class="cover" :class="{ empty: !photoUrl }">
-            <img v-if="photoUrl" :src="photoUrl" :alt="`Photo du projet ${project.name}`" />
+          <div class="cover" :class="{ illus: !photoUrl }">
+            <img :src="photoUrl || siteArt" :alt="photoUrl ? `Photo du projet ${project.name}` : ''" />
             <IonBadge v-if="photoPending" color="warning" class="cover-pending">
               <IonIcon :icon="cloudOfflineOutline" aria-hidden="true" /> En attente d'envoi
             </IonBadge>
             <div v-if="project.can_update" class="cover-actions">
-              <IonButton size="small" :fill="photoUrl ? 'solid' : 'outline'" color="light" @click="photoInput?.click()">
-                <IonIcon slot="start" :icon="cameraOutline" aria-hidden="true" />{{ photoUrl ? 'Changer la photo' : 'Ajouter une photo du projet' }}
+              <IonButton size="small" color="light" @click="photoInput?.click()">
+                <IonIcon slot="start" :icon="cameraOutline" aria-hidden="true" />{{ photoUrl ? 'Changer la photo' : 'Ajouter une photo' }}
               </IonButton>
               <IonButton v-if="photoUrl" size="small" color="light" aria-label="Retirer la photo" @click="removePhoto">
                 <IonIcon slot="icon-only" :icon="trashOutline" aria-hidden="true" />
@@ -458,6 +467,7 @@ onMounted(async () => {
                 <span v-if="project.start_date || project.end_date">{{ periodLabel(project.start_date, project.end_date) }}</span>
               </p>
             </div>
+            <ProgressRing v-if="site" :value="site.progress" :size="66" class="summary-ring" />
           </div>
 
           <div v-if="actions.length" class="quick">
@@ -466,6 +476,21 @@ onMounted(async () => {
               <span>{{ ACTION_LABELS[a] }}</span>
             </button>
           </div>
+
+          <!-- Étapes du projet : avancement de chaque système du chantier -->
+          <section v-if="site && site.systems.length" class="steps">
+            <div class="steps-head">
+              <h2>Étapes du projet</h2>
+              <IonButton fill="clear" size="small" :router-link="{ name: 'site', params: { projectId: project.id } }">Chantier</IonButton>
+            </div>
+            <div v-for="sys in [...site.systems].sort((a, b) => a.position - b.position)" :key="sys.id" class="step" :class="{ done: sys.progress >= 100 }">
+              <IonIcon :icon="sys.progress >= 100 ? checkmarkCircle : ellipseOutline" class="step-icon" aria-hidden="true" />
+              <div class="step-body">
+                <div class="step-row"><span>{{ sys.name }}</span><b>{{ sys.progress }} %</b></div>
+                <span class="step-bar"><span :style="{ width: `${sys.progress}%` }" /></span>
+              </div>
+            </div>
+          </section>
 
           <div v-if="project.description" class="description-block">
             <div class="description" :class="{ clamped: longDescription && !descriptionOpen }"><MarkdownView :text="project.description" /></div>
@@ -653,14 +678,11 @@ onMounted(async () => {
 <style scoped>
 .cover {
   position: relative;
-  height: 180px;
-  background: var(--ion-color-light);
+  height: 170px;
+  margin: 0.75rem 0.75rem 0;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--ion-color-primary) 10%, var(--ion-card-background, #fff));
   overflow: hidden;
-}
-.cover.empty {
-  height: auto;
-  padding: 0.75rem 1rem 0;
-  background: none;
 }
 .cover img {
   width: 100%;
@@ -668,19 +690,81 @@ onMounted(async () => {
   object-fit: cover;
   display: block;
 }
+.cover.illus img {
+  object-position: center 30%;
+}
 .cover-pending {
   position: absolute;
   top: 0.5rem;
   left: 0.5rem;
 }
-.cover:not(.empty) .cover-actions {
+.cover-actions {
   position: absolute;
   right: 0.5rem;
   bottom: 0.5rem;
-}
-.cover-actions {
   display: flex;
   gap: 0.25rem;
+}
+.summary-ring {
+  margin-left: auto;
+}
+.steps {
+  margin: 0.5rem 0.75rem;
+  padding: 0.35rem 0.9rem 0.75rem;
+  border: 1px solid var(--tyto-border, rgba(0, 0, 0, 0.06));
+  border-radius: 16px;
+  background: var(--ion-card-background, #fff);
+}
+.steps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.steps-head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.4rem 0;
+}
+.step-icon {
+  margin-top: 0.1rem;
+  font-size: 1.15rem;
+  color: var(--ion-color-medium);
+}
+.step.done .step-icon,
+.step.done .step-row b {
+  color: var(--ion-color-primary);
+}
+.step-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.step-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+}
+.step-bar {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ion-color-primary) 14%, transparent);
+  overflow: hidden;
+}
+.step-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ion-color-primary);
 }
 .summary {
   display: flex;

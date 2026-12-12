@@ -46,3 +46,32 @@ describe('bouton « + » de la barre du bas', () => {
     expect(createActions('manager', (p) => p.includes('journals.create')).map((a) => a.key)).toEqual(['journal'])
   })
 })
+
+describe('accueil TYTO', () => {
+  const t = (id: number, status: string, starts: string | null, due: string | null = null, priority = 'normal') => ({
+    id, status: { value: status }, priority: { value: priority }, starts_at: starts, ends_at: null, due_date: due,
+  })
+
+  it("calcule l'évolution du mois", async () => {
+    const { trendPercent } = await import('../src/utils/home')
+    expect(trendPercent(112, 100)).toBe(12)
+    expect(trendPercent(50, 0)).toBeNull()
+  })
+
+  it("choisit l'intervention du jour (en cours d'abord, puis à l'heure)", async () => {
+    const { todayIntervention } = await import('../src/utils/home')
+    const list = [t(1, 'todo', '2026-12-12T14:00'), t(2, 'todo', '2026-12-12T09:00'), t(3, 'done', '2026-12-12T08:00'), t(4, 'todo', '2026-12-13T08:00')]
+    expect(todayIntervention(list, '2026-12-12')?.id).toBe(2)
+    expect(todayIntervention([...list, t(5, 'in_progress', '2026-12-12T16:00')], '2026-12-12')?.id).toBe(5)
+    expect(todayIntervention([t(4, 'todo', '2026-12-13T08:00')], '2026-12-12')).toBeNull()
+  })
+
+  it('liste les tâches à venir et les dit en clair', async () => {
+    const { upcomingTasks, whenLabel } = await import('../src/utils/home')
+    const list = [t(1, 'todo', '2026-12-14T09:00'), t(2, 'todo', null, '2026-12-13'), t(3, 'todo', null), t(4, 'done', '2026-12-12T08:00'), t(5, 'todo', '2026-12-12T08:00')]
+    expect(upcomingTasks(list, 5).map((x) => x.id)).toEqual([2, 1])
+    expect(whenLabel(list[1]!, '2026-12-12')).toBe('Demain')
+    expect(whenLabel(list[4]!, '2026-12-12')).toBe("Aujourd'hui")
+    expect(whenLabel(t(6, 'todo', null, '2026-12-01'), '2026-12-12')).toBe('En retard')
+  })
+})
