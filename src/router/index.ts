@@ -338,6 +338,11 @@ export const router = createRouter({
           name: 'profile',
           component: () => import('@/views/ProfilePage.vue'),
         },
+        {
+          path: 'notifications',
+          name: 'notifications',
+          component: () => import('@/views/NotificationsPage.vue'),
+        },
       ],
     },
     { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },

@@ -89,6 +89,14 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
   await store.refresh().catch(() => undefined)
   await event.target.complete()
 }
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
 </script>
 
 <template>
@@ -127,7 +135,7 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
           <IonIcon slot="start" :icon="checkmarkDoneOutline" color="primary" />
           <IonLabel>Planning de la semaine</IonLabel>
         </IonItem>
-        <IonItem button :detail="false" @click="router.push({ name: 'profile' })">
+        <IonItem button :detail="false" @click="router.push({ name: 'notifications' })">
           <IonIcon slot="start" :icon="notificationsOutline" color="primary" />
           <IonLabel>Notifications</IonLabel>
         </IonItem>
@@ -153,7 +161,7 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
             v-for="t in g.tasks"
             :key="t.id"
             class="task-card"
-            :class="{ finished: t.status.value === 'done' }"
+            :class="{ finished: t.status.value === 'done', late: g.key === 'late', urgent: t.priority.value === 'high' && t.status.value !== 'done', [`st-${t.status.value}`]: true }"
             role="link"
             tabindex="0"
             @click="router.push({ name: 'task', params: { id: t.id } })"
@@ -173,7 +181,12 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
                 {{ t.title }}
               </span>
               <span v-if="subtitle(t)" class="task-sub">{{ subtitle(t) }}</span>
-              <span v-if="canSeeAll && scope === 'all' && t.assignees?.length" class="task-sub">{{ t.assignees.map((a) => a.full_name).join(', ') }}</span>
+              <span class="task-meta">
+                <span class="status-chip">{{ t.status.label }}</span>
+                <span v-if="t.assignees?.length" class="avatars" :aria-label="t.assignees.map((a) => a.full_name).join(', ')">
+                  <span v-for="a in t.assignees.slice(0, 3)" :key="a.id" class="avatar">{{ initials(a.full_name) }}</span>
+                </span>
+              </span>
             </div>
             <span v-if="taskPill(t, g.day, today)" class="pill" :class="`pill-${taskPill(t, g.day, today)!.tone}`">
               {{ taskPill(t, g.day, today)!.text }}
@@ -234,14 +247,64 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
   grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
 }
 .task-card {
+  /* Carte TYTO : coins ronds, trait de couleur à gauche selon l'état */
+  --accent: var(--ion-color-step-200, #d8dfdb);
   display: flex;
   align-items: flex-start;
   gap: 0.7rem;
-  padding: 0.8rem 0.85rem;
+  padding: 0.85rem 0.9rem;
   border: 1px solid var(--ion-color-step-150, #e5e7eb);
-  border-radius: 8px;
+  border-left: 4px solid var(--accent);
+  border-radius: 14px;
   background: var(--ion-card-background, #fff);
+  box-shadow: 0 1px 2px rgba(13, 40, 28, 0.05);
   cursor: pointer;
+}
+.task-card.st-in_progress {
+  --accent: #0284c7;
+}
+.task-card.st-blocked {
+  --accent: var(--ion-color-danger);
+}
+.task-card.urgent {
+  --accent: var(--tyto-gold);
+}
+.task-card.late {
+  --accent: var(--ion-color-danger);
+}
+.task-card.finished {
+  --accent: var(--ion-color-primary);
+}
+.task-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+.status-chip {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.avatars {
+  display: inline-flex;
+  margin-left: auto;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  margin-left: -0.35rem;
+  border: 2px solid var(--ion-card-background, #fff);
+  border-radius: 50%;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+  font-size: 0.62rem;
+  font-weight: 800;
 }
 .task-card:active {
   border-color: var(--ion-color-primary);
@@ -257,8 +320,8 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
   margin-top: 0.05rem;
   border: none;
   background: none;
-  font-size: 1.35rem;
-  color: var(--ion-color-medium);
+  font-size: 1.5rem;
+  color: var(--ion-color-primary);
 }
 .finished .check {
   color: var(--ion-color-medium-tint);
@@ -272,6 +335,7 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
 }
 .task-title {
   font-size: 1rem;
+  font-weight: 700;
   color: var(--ion-text-color);
 }
 .task-title ion-icon {

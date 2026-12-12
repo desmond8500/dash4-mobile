@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import {
+  IonButton,
+  IonButtons,
   IonCard,
   IonCardContent,
   IonCardHeader,
@@ -25,7 +27,7 @@ import {
   useIonRouter,
 } from '@ionic/vue'
 import { computed, onMounted, ref } from 'vue'
-import { cubeOutline } from 'ionicons/icons'
+import { cubeOutline, notificationsOutline } from 'ionicons/icons'
 import emblem from '@/assets/logo/tyto-emblem.png'
 import { useClientsStore } from '@/stores/clients'
 import { useProjectsStore } from '@/stores/projects'
@@ -149,6 +151,12 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
     <IonHeader>
       <IonToolbar>
         <IonTitle>Accueil</IonTitle>
+        <IonButtons slot="end">
+          <IonButton :router-link="{ name: 'notifications' }" :aria-label="`Notifications${notifications.unread.length ? ` : ${notifications.unread.length} non lue(s)` : ''}`" class="bell">
+            <IonIcon slot="icon-only" :icon="notificationsOutline" />
+            <span v-if="notifications.unread.length" class="bell-count">{{ notifications.unread.length }}</span>
+          </IonButton>
+        </IonButtons>
       </IonToolbar>
       <IonToolbar>
         <IonSearchbar
@@ -242,7 +250,10 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
       </IonCard>
 
       <IonCard v-if="notifications.unread.length">
-        <IonCardHeader><IonCardTitle>Notifications ({{ notifications.unread.length }})</IonCardTitle></IonCardHeader>
+        <IonCardHeader class="notif-head">
+          <IonCardTitle>Notifications ({{ notifications.unread.length }})</IonCardTitle>
+          <IonButton fill="clear" size="small" :router-link="{ name: 'notifications' }">Tout voir</IonButton>
+        </IonCardHeader>
         <IonCardContent class="notifications">
           <IonItem v-for="n in notifications.unread.slice(0, 8)" :key="n.id" button lines="full" @click="openNotification(n)">
             <IonLabel class="ion-text-wrap"><h3>{{ n.title }}</h3><p>{{ n.body }}</p></IonLabel>
@@ -325,6 +336,27 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
 }
 .hit-thumb img {
   object-fit: contain;
+}
+.notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.bell {
+  position: relative;
+}
+.bell-count {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 1.1rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--tyto-gold);
+  color: var(--tyto-gold-contrast);
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1.1rem;
 }
 .hero {
   display: flex;
