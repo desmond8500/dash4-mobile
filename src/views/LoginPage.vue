@@ -13,6 +13,7 @@ import {
   toastController,
   useIonRouter,
 } from '@ionic/vue'
+import logoFull from '@/assets/logo/tyto-full-light.png'
 import { ApiError } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
@@ -63,10 +64,15 @@ async function submit(): Promise<void> {
 
 <template>
   <IonPage>
-    <IonContent class="ion-padding">
-      <form class="login" @submit.prevent="submit">
-        <h1>Dash4</h1>
-        <p class="muted">Connectez-vous pour continuer.</p>
+    <IonContent>
+      <!-- Bandeau de marque TYTO : logo doré sur le vert foncé de la charte -->
+      <div class="brand">
+        <img :src="logoFull" alt="TYTO Services" class="brand-logo" />
+        <p class="motto">Proximité · Qualité · Confiance</p>
+      </div>
+      <form class="login ion-padding" @submit.prevent="submit">
+        <h1>Connexion à Dash4</h1>
+        <p class="muted">L'ERP opérationnel de TYTO Services.</p>
 
         <IonNote v-if="!sync.online" color="warning">
           Pas de réseau : la première connexion demande une connexion internet.
@@ -110,9 +116,35 @@ async function submit(): Promise<void> {
 </template>
 
 <style scoped>
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: calc(2rem + env(safe-area-inset-top)) 1rem 1.75rem;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(201, 162, 39, 0.18), transparent 45%),
+    linear-gradient(160deg, #0d3f2a, #0a3222);
+  border-radius: 0 0 28px 28px;
+}
+
+.brand-logo {
+  width: 8.5rem;
+  height: 8.5rem;
+}
+
+.motto {
+  margin: 0;
+  color: #e8f3ed;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
 .login {
   max-width: 400px;
-  margin: 15vh auto 0;
+  margin: 1.5rem auto 0;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -120,8 +152,8 @@ async function submit(): Promise<void> {
 
 h1 {
   margin: 0;
-  color: var(--ion-color-primary);
-  font-weight: 700;
+  font-size: 1.5rem;
+  font-weight: 800;
 }
 
 p {

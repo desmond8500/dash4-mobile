@@ -4,14 +4,33 @@
  * le mode sombre garde la palette sombre d'Ionic).
  */
 :root:not(.ion-palette-dark) {
-  --ion-background-color: #f3f5f8;
-  --ion-background-color-rgb: 243, 245, 248;
+  /* Thème Mineral (TYTO) : fond gris vert très léger, cartes blanches */
+  --ion-background-color: #f3f6f4;
+  --ion-background-color-rgb: 243, 246, 244;
   --ion-item-background: #ffffff;
   --ion-card-background: #ffffff;
   --ion-toolbar-background: #ffffff;
   --ion-tab-bar-background: #ffffff;
-  --ion-text-color: #1f2a37;
-  --ion-text-color-rgb: 31, 42, 55;
+  --ion-text-color: #242c29;
+  --ion-text-color-rgb: 36, 44, 41;
+}
+
+/* Thème Paper (TYTO) : blancs cassés et gris chauds, moins d'éblouissement en plein soleil */
+:root.theme-paper:not(.ion-palette-dark) {
+  --ion-background-color: #f3f1ec;
+  --ion-background-color-rgb: 243, 241, 236;
+  --ion-item-background: #fbfaf7;
+  --ion-card-background: #fbfaf7;
+  --ion-toolbar-background: #fbfaf7;
+  --ion-tab-bar-background: #fbfaf7;
+  --ion-text-color: #2b2824;
+  --ion-text-color-rgb: 43, 40, 36;
+}
+
+h1,
+h2 {
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 /* Grand titre à gauche dans les barres sans bouton « retour » (comme « My Lists ») */
@@ -55,7 +74,7 @@ ion-list-header {
 ion-card,
 ion-list.list-inset {
   border: 1px solid var(--ion-color-step-150, #e5e7eb);
-  border-radius: 10px;
+  border-radius: 16px;
   box-shadow: none;
 }
 

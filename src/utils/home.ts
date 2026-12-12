@@ -101,3 +101,9 @@ export const QUICK_ACTIONS: QuickAction[] = [
 export function quickActions(accountType: 'manager' | 'technician', canAny: (p: string[]) => boolean, max = 6): QuickAction[] {
   return QUICK_ACTIONS.filter((a) => a.accountTypes.includes(accountType) && canAny(a.permissions)).slice(0, max)
 }
+
+/** Créations proposées par le bouton « + » doré de la barre du bas (sans le scan ni les raccourcis de rubrique). */
+const CREATE_KEYS = ['request', 'journal', 'expense', 'client', 'access']
+export function createActions(accountType: 'manager' | 'technician', canAny: (p: string[]) => boolean): QuickAction[] {
+  return QUICK_ACTIONS.filter((a) => CREATE_KEYS.includes(a.key) && a.accountTypes.includes(accountType) && canAny(a.permissions))
+}

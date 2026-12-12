@@ -26,6 +26,7 @@ import {
 } from '@ionic/vue'
 import { computed, onMounted, ref } from 'vue'
 import { cubeOutline } from 'ionicons/icons'
+import emblem from '@/assets/logo/tyto-emblem.png'
 import { useClientsStore } from '@/stores/clients'
 import { useProjectsStore } from '@/stores/projects'
 import { useQuotesStore } from '@/stores/quotes'
@@ -85,6 +86,8 @@ const results = computed(() =>
   }),
 )
 const searching = computed(() => query.value.trim().length >= 2)
+const greeting = new Date().getHours() < 18 ? 'Bonjour' : 'Bonsoir'
+const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 
 // --- Actions rapides de terrain ----------------------------------------------------------------
 const actions = computed(() =>
@@ -186,7 +189,14 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
       </template>
 
       <template v-else>
-      <h2>Bonjour {{ auth.user?.firstname }}</h2>
+      <!-- Bandeau d'accueil TYTO -->
+      <section class="hero">
+        <img :src="emblem" alt="" class="hero-emblem" />
+        <div>
+          <h2>{{ greeting }} {{ auth.user?.firstname }}</h2>
+          <p>{{ today }}</p>
+        </div>
+      </section>
 
       <!-- Actions rapides de terrain -->
       <div v-if="actions.length" class="actions">
@@ -316,6 +326,36 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
 .hit-thumb img {
   object-fit: contain;
 }
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0 0 0.875rem;
+  padding: 1rem 1.1rem;
+  border-radius: 18px;
+  color: #e8f3ed;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(201, 162, 39, 0.22), transparent 45%),
+    linear-gradient(140deg, #0d3f2a, #0a3222);
+}
+.hero h2 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 1.3rem;
+}
+.hero p {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  color: #a8c6b6;
+}
+.hero p::first-letter {
+  text-transform: uppercase;
+}
+.hero-emblem {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+}
 .actions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -331,13 +371,17 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
   min-height: 78px;
   padding: 0.625rem 0.25rem;
   border: none;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--ion-color-primary);
   color: var(--ion-color-primary-contrast);
   font-family: inherit;
   font-size: 0.78rem;
   font-weight: 600;
   line-height: 1.15;
+}
+.action:first-child {
+  background: var(--tyto-gold);
+  color: var(--tyto-gold-contrast);
 }
 .action:nth-child(n + 4) {
   background: var(--ion-color-light);
@@ -362,7 +406,7 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
   gap: 0.5rem;
 }
 .scope {
-  width: 9rem;
+  width: 10.5rem;
 }
 .days {
   display: grid;

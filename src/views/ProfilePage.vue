@@ -23,8 +23,9 @@ import {
   toastController,
   useIonRouter,
 } from '@ionic/vue'
-import { ApiError, NOTIFICATION_CATEGORIES, THEMES } from '@dash4/shared'
-import type { Cv, NotificationCategory, Theme } from '@dash4/shared'
+import { ApiError, NOTIFICATION_CATEGORIES } from '@dash4/shared'
+import type { Cv, NotificationCategory } from '@dash4/shared'
+import { applyLightStyle, resolveChoice, storedLightStyle, THEME_CHOICES, themeChoice, type ThemeChoice } from '@/utils/theme'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
@@ -90,7 +91,13 @@ async function changePassword(): Promise<void> {
 }
 
 // Préférences : enregistrées sur le téléphone, envoyées par la file d'attente
-async function setTheme(theme: Theme): Promise<void> {
+// Thème : Mineral ou Paper (style clair gardé sur le téléphone), Sombre, ou comme l'appareil
+const lightStyle = ref(storedLightStyle())
+const currentTheme = computed(() => themeChoice(auth.user?.preferences?.theme ?? 'system', lightStyle.value))
+async function setTheme(choice: ThemeChoice): Promise<void> {
+  const { theme, style } = resolveChoice(choice, lightStyle.value)
+  lightStyle.value = style
+  applyLightStyle(style)
   await profile.save({ preferences: { theme } })
 }
 async function setNotification(category: NotificationCategory, on: boolean): Promise<void> {
@@ -195,8 +202,8 @@ async function logout(): Promise<void> {
       <IonList v-if="auth.user?.preferences" inset>
         <IonListHeader><IonLabel>Préférences</IonLabel></IonListHeader>
         <IonItem>
-          <IonSelect :value="auth.user.preferences.theme" label="Thème" interface="popover" @ion-change="setTheme($event.detail.value)">
-            <IonSelectOption v-for="t in THEMES" :key="t.value" :value="t.value">{{ t.label }}</IonSelectOption>
+          <IonSelect :value="currentTheme" label="Thème" interface="popover" @ion-change="setTheme($event.detail.value)">
+            <IonSelectOption v-for="t in THEME_CHOICES" :key="t.value" :value="t.value">{{ t.label }}</IonSelectOption>
           </IonSelect>
         </IonItem>
         <IonItem v-for="c in NOTIFICATION_CATEGORIES" :key="c.value">

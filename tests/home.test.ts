@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { homeSearch, matches, quickActions } from '../src/utils/home'
+import { createActions, homeSearch, matches, quickActions } from '../src/utils/home'
 import type { Article, Client, Project, Quote } from '@dash4/shared'
 
 const client = { id: 1, name: 'Hôtel Téranga', phones: [{ number: '77 123 45 67' }] } as unknown as Client
@@ -34,5 +34,15 @@ describe('accueil', () => {
     const technician = quickActions('technician', (p) => p.some((x) => ['client_requests.create', 'journals.create', 'accounting.create.own', 'stock.view'].includes(x)))
     expect(technician.map((a) => a.key)).toEqual(['request', 'journal', 'expense'])
     expect(quickActions('manager', () => true).map((a) => a.key)).toEqual(['request', 'journal', 'scan', 'expense', 'client', 'clients'])
+  })
+})
+
+describe('bouton « + » de la barre du bas', () => {
+  it('ne propose que des créations permises au compte', async () => {
+    const { createActions } = await import('../src/utils/home')
+    const all = () => true
+    expect(createActions('technician', all).map((a) => a.key)).toEqual(['request', 'journal', 'expense', 'access'])
+    expect(createActions('manager', all).map((a) => a.key)).toEqual(['request', 'journal', 'expense', 'client'])
+    expect(createActions('manager', (p) => p.includes('journals.create')).map((a) => a.key)).toEqual(['journal'])
   })
 })
