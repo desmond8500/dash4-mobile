@@ -28,12 +28,14 @@ import {
   type RefresherCustomEvent,
   IonIcon,
 } from '@ionic/vue'
-import { documentTextOutline } from 'ionicons/icons'
+import { documentTextOutline, gitNetworkOutline } from 'ionicons/icons'
 import { EQUIPMENT_STATUSES, equipmentTotals, equipmentTree, placeLabel } from '@dash4/shared'
 import type { Equipment, InstalledSystem } from '@dash4/shared'
 import { useSitesStore } from '@/stores/sites'
 import { useAuthStore } from '@/stores/auth'
 import { useSyncStore } from '@/stores/sync'
+import { api } from '@/services/api'
+import { keepFile, keptFile } from '@/offline/files'
 import { equipmentMatches, statusColor } from '@/utils/sites'
 
 /** Chantier d'un projet sur le téléphone : systèmes, équipements et caractéristiques, lisibles sans réseau. */
@@ -53,6 +55,46 @@ const plans = computed(() => store.plans[id.value] ?? [])
 async function onRefresh(event: RefresherCustomEvent): Promise<void> {
   await store.refresh(id.value)
   await event.target.complete()
+}
+
+/**
+ * Synoptique des bâtiments (PDF) : un bâtiment ou tous, avec ou sans les équipements.
+ * Gardé sur le téléphone une fois ouvert (relisible hors ligne).
+ */
+async function openSynoptic(): Promise<void> {
+  const s = site.value
+  if (!s?.buildings.length) return
+  const buildings = s.buildings.length > 1 ? [{ id: null as number | null, name: 'Tous les bâtiments' }, ...s.buildings] : s.buildings
+  const pick = await actionSheetController.create({
+    header: 'Synoptique (PDF)',
+    buttons: [
+      ...buildings.flatMap((b) => [
+        { text: `${b.name} — avec les équipements`, data: { buildingId: b.id, equipment: true } },
+        { text: `${b.name} — sans les équipements`, data: { buildingId: b.id, equipment: false } },
+      ]),
+      { text: 'Annuler', role: 'cancel' },
+    ],
+  })
+  await pick.present()
+  const { data } = await pick.onDidDismiss<{ buildingId: number | null; equipment: boolean }>()
+  if (!data) return
+  const key = `synoptic-${id.value}-${data.buildingId ?? 'all'}-${data.equipment ? 'eq' : 'plain'}`
+  try {
+    let blob: Blob | null = null
+    if (sync.online) {
+      blob = await api.synoptic(id.value, data)
+      await keepFile(key, 'Synoptique', blob).catch(() => false)
+    } else {
+      blob = await keptFile(key)
+    }
+    if (!blob) throw new Error("Synoptique pas encore sur le téléphone : ouvrez-le une fois avec le réseau.")
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (e) {
+    const toast = await toastController.create({ message: (e as Error).message, duration: 3000, position: 'top', color: 'warning' })
+    await toast.present()
+  }
 }
 
 const visibleEquipment = (s: InstalledSystem) => equipmentTree((s.equipment ?? []).filter((e) => equipmentMatches(e, search.value)))
@@ -116,6 +158,9 @@ async function changeStatus(e: Equipment): Promise<void> {
       <IonToolbar>
         <IonButtons slot="start"><IonBackButton default-href="/" text="Retour" /></IonButtons>
         <IonTitle>{{ site?.project.name ?? 'Chantier' }}</IonTitle>
+        <IonButtons v-if="site?.buildings.length" slot="end">
+          <IonButton aria-label="Synoptique (PDF)" @click="openSynoptic"><IonIcon slot="icon-only" :icon="gitNetworkOutline" /></IonButton>
+        </IonButtons>
       </IonToolbar>
       <IonToolbar v-if="site?.systems.length">
         <IonSearchbar v-model="search" placeholder="Équipement, adresse IP, n° de série…" :debounce="150" />
