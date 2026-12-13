@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToolbar } from '@ionic/vue'
-import { languageOutline } from 'ionicons/icons'
+import { flameOutline, languageOutline } from 'ionicons/icons'
 import { PRACTICAL_TOOLS } from '@dash4/shared'
 import CardList from '@/components/CardList.vue'
 
 /** Outils pratiques : calculs et conversions qui marchent aussi hors ligne. */
-const icons: Record<string, string> = { 'galaxy-dimension-text': languageOutline }
+const icons: Record<string, string> = { 'galaxy-dimension-text': languageOutline, extincteurs: flameOutline }
 const tools = PRACTICAL_TOOLS.map((t) => ({ ...t, id: t.slug }))
 </script>
 

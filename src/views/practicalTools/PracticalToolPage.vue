@@ -6,11 +6,12 @@ import { api } from '@/services/api'
 import { kv } from '@/offline/db'
 import { plain } from '@/offline/collection'
 import GalaxyDimensionTool from '@/components/practicalTools/GalaxyDimensionTool.vue'
+import ExtinguishersTool from '@/components/practicalTools/ExtinguishersTool.vue'
 
 /** Un outil pratique (calcul hors ligne), puis les marques, fournisseurs et articles liés (gérés sur le web). */
 const props = defineProps<{ slug: string }>()
 const tool = computed(() => practicalTool(props.slug))
-const components: Record<string, Component> = { 'galaxy-dimension-text': GalaxyDimensionTool }
+const components: Record<string, Component> = { 'galaxy-dimension-text': GalaxyDimensionTool, extincteurs: ExtinguishersTool }
 const links = ref<PracticalToolLink[]>([])
 const TYPE_LABELS = { brands: 'Marque', providers: 'Fournisseur', articles: 'Article' }
 
