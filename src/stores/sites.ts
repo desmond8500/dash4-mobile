@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { ApiError, EQUIPMENT_STATUSES, splitEquipmentLocally, type EquipmentPayload, type QuoteSitePayload, type EquipmentStatus, type Plan, type Site } from '@dash4/shared'
+import { ApiError, EQUIPMENT_STATUSES, splitEquipmentLocally, type EquipmentPayload, type QuoteSitePayload, type EquipmentStatus, type Plan, type Site, equipmentProgress } from '@dash4/shared'
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { plain } from '@/offline/collection'
@@ -83,8 +83,18 @@ export const useSitesStore = defineStore('sites', () => {
     if (!site || !equipment || equipment.id < 0) return
     const label = EQUIPMENT_STATUSES.find((s) => s.value === status)?.label ?? status
     equipment.status = { value: status, label }
+    // Avancement recalculé tout de suite (même règle que l'API), sans attendre le réseau
+    const system = site.systems.find((s) => s.equipment?.some((e) => e.id === equipmentId))
+    if (system && system.auto_progress !== false) {
+      const percent = equipmentProgress(system.equipment ?? [])
+      if (percent !== null) {
+        system.progress = percent
+        site.progress = Math.round(site.systems.reduce((n, s) => n + s.progress, 0) / site.systems.length)
+      }
+    }
     await save(projectId, site)
     await sync.enqueue({ type: 'equipment', label: `${equipment.name} : ${label.toLowerCase()}`, method: 'PATCH', path: `equipment/${equipmentId}`, payload: { status } })
+    touched.add(projectId)
   }
 
   // Chantiers modifiés sur le téléphone : rechargés après l'envoi (vrais numéros des équipements créés)
