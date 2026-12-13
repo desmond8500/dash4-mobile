@@ -28,14 +28,16 @@ import {
   type RefresherCustomEvent,
   IonIcon,
 } from '@ionic/vue'
-import { documentTextOutline, gitNetworkOutline } from 'ionicons/icons'
+import { attachOutline, documentTextOutline, gitNetworkOutline, serverOutline } from 'ionicons/icons'
 import { EQUIPMENT_STATUSES, equipmentTotals, equipmentTree, placeLabel } from '@dash4/shared'
 import type { Equipment, InstalledSystem } from '@dash4/shared'
 import { useSitesStore } from '@/stores/sites'
 import { useAuthStore } from '@/stores/auth'
 import { useSyncStore } from '@/stores/sync'
+import RackDrawing from '@/components/RackDrawing.vue'
 import { api } from '@/services/api'
-import { keepFile, keptFile } from '@/offline/files'
+import { keepFile, keptFile, openDocument } from '@/offline/files'
+import { cachedFetch } from '@/offline/cache'
 import { equipmentMatches, statusColor } from '@/utils/sites'
 
 /** Chantier d'un projet sur le téléphone : systèmes, équipements et caractéristiques, lisibles sans réseau. */
@@ -94,6 +96,62 @@ async function openSynoptic(): Promise<void> {
   } catch (e) {
     const toast = await toastController.create({ message: (e as Error).message, duration: 3000, position: 'top', color: 'warning' })
     await toast.present()
+  }
+}
+
+/** Documents d'un système : ceux du chantier et ceux de référence du catalogue (gardés pour le hors ligne). */
+const docsCount = (s: InstalledSystem) => (s.documents_count ?? 0) + (s.system?.documents_count ?? 0)
+async function systemDocs(s: InstalledSystem): Promise<void> {
+  const [own, ref] = await Promise.all([
+    cachedFetch(`documents.installed-systems.${s.id}`, () => api.documents.list('installed-systems', s.id)).catch(() => ({ data: null })),
+    s.system ? cachedFetch(`documents.systems.${s.system.id}`, () => api.documents.list('systems', s.system!.id)).catch(() => ({ data: null })) : Promise.resolve({ data: [] }),
+  ])
+  const list = [...(own.data ?? []).map((d) => ({ d, from: 'Chantier' })), ...(ref.data ?? []).map((d) => ({ d, from: 'Référence' }))]
+  if (!list.length) {
+    const t = await toastController.create({ message: own.data === null ? 'Documents pas encore sur le téléphone : ouvrez-les une fois avec le réseau.' : 'Aucun document pour ce système.', duration: 2500, position: 'top' })
+    return void (await t.present())
+  }
+  const sheet = await actionSheetController.create({
+    header: `Documents — ${s.name}`,
+    buttons: [...list.map(({ d, from }) => ({ text: `${d.name} · ${from}`, data: d })), { text: 'Fermer', role: 'cancel' }],
+  })
+  await sheet.present()
+  const { data } = await sheet.onDidDismiss()
+  if (!data) return
+  try {
+    await openDocument(data)
+  } catch (e) {
+    const t = await toastController.create({ message: (e as Error).message, duration: 3000, position: 'top', color: 'warning' })
+    await t.present()
+  }
+}
+
+/** Baies : nom d'un équipement lié, et schéma PDF (gardé pour le hors ligne). */
+function equipmentName(id: number | null): string | null {
+  if (!id || !site.value) return null
+  for (const s of site.value.systems) {
+    const e = s.equipment?.find((x) => x.id === id)
+    if (e) return `${e.name}${e.model ? ` (${e.model})` : ''} · ${s.name}`
+  }
+  return null
+}
+async function rackPdf(rackId: number): Promise<void> {
+  const key = `rack-${rackId}`
+  try {
+    let blob: Blob | null = null
+    if (sync.online) {
+      blob = await api.sites.rackPdf(rackId)
+      await keepFile(key, 'Baie', blob).catch(() => false)
+    } else {
+      blob = await keptFile(key)
+    }
+    if (!blob) throw new Error('Schéma pas encore sur le téléphone : ouvrez-le une fois avec le réseau.')
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (e) {
+    const t = await toastController.create({ message: (e as Error).message, duration: 3000, position: 'top', color: 'warning' })
+    await t.present()
   }
 }
 
@@ -200,6 +258,10 @@ async function changeStatus(e: Equipment): Promise<void> {
               <IonBadge slot="end" color="medium">{{ s.progress }} %</IonBadge>
             </IonItem>
             <div slot="content">
+              <IonItem v-if="docsCount(s)" button :detail="true" @click="systemDocs(s)">
+                <IonIcon slot="start" :icon="attachOutline" />
+                <IonLabel>Documents du système ({{ docsCount(s) }})</IonLabel>
+              </IonItem>
               <div v-if="site.can.manage" class="ion-padding-horizontal ion-padding-top tools">
                 <IonButton size="small" fill="outline" @click="progress(s)">Relever l'avancement</IonButton>
                 <IonButton size="small" fill="outline" :router-link="{ name: 'equipment-new', params: { projectId: id }, query: { system: s.id } }">Ajouter un équipement</IonButton>
@@ -234,6 +296,25 @@ async function changeStatus(e: Equipment): Promise<void> {
             </div>
           </IonAccordion>
         </IonAccordionGroup>
+
+        <template v-if="site.racks?.length">
+          <h2 class="section-title ion-padding-horizontal">Baies</h2>
+          <IonAccordionGroup :multiple="true">
+            <IonAccordion v-for="r in site.racks" :key="r.id" :value="`rack-${r.id}`">
+              <IonItem slot="header">
+                <IonIcon slot="start" :icon="serverOutline" />
+                <IonLabel class="ion-text-wrap">
+                  <h2>{{ r.name }}</h2>
+                  <p>{{ r.height_u }} U · {{ r.items.length }} élément(s)<template v-if="placeLabel(site, r.level_id, r.room_id)"> · {{ placeLabel(site, r.level_id, r.room_id) }}</template></p>
+                </IonLabel>
+              </IonItem>
+              <div slot="content">
+                <div class="ion-padding-horizontal ion-padding-top"><IonButton size="small" fill="outline" @click="rackPdf(r.id)">Schéma PDF</IonButton></div>
+                <RackDrawing :rack="r" :equipment-name="equipmentName" />
+              </div>
+            </IonAccordion>
+          </IonAccordionGroup>
+        </template>
       </template>
     </IonContent>
   </IonPage>
@@ -269,5 +350,9 @@ async function changeStatus(e: Equipment): Promise<void> {
 }
 .char {
   font-family: ui-monospace, monospace;
+}
+.section-title {
+  font-size: 1.05rem;
+  margin: 20px 0 6px;
 }
 </style>
