@@ -32,6 +32,8 @@ import type { Document } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useJournalsStore } from '@/stores/journals'
 import { useSyncStore } from '@/stores/sync'
+import { documentBlob } from '@/offline/files'
+import { cachedFetch } from '@/offline/cache'
 
 /** Rapport d'intervention en lecture. */
 const props = defineProps<{ id: string }>()
@@ -45,7 +47,7 @@ const images = (docs: Document[], max: number) => docs.filter((x) => x.mime_type
 async function thumbs(docs: Document[]): Promise<Array<{ name: string; url: string }>> {
   const out: Array<{ name: string; url: string }> = []
   for (const d of docs) {
-    const blob = await api.documents.download(d).catch(() => null)
+    const blob = await documentBlob(d).catch(() => null)
     if (blob) out.push({ name: d.name, url: URL.createObjectURL(blob) })
   }
   return out
@@ -106,11 +108,13 @@ async function actions(): Promise<void> {
 
 onMounted(async () => {
   await store.load()
-  if (!sync.online || !journal.value) return
+  if (!journal.value) return
+  // Vignettes : depuis le téléphone si gardées, sinon téléchargées (hors ligne : celles déjà gardées)
   for (const s of journal.value.sections ?? []) {
     if (s.id && s.photos?.length) sectionPhotos.value = { ...sectionPhotos.value, [s.id]: await thumbs(images(s.photos, 9)) }
   }
-  const docs: Document[] = await api.documents.list('journals', journal.value.id).catch(() => [])
+  const id = journal.value.id
+  const docs = (await cachedFetch(`documents.journals.${id}`, () => api.documents.list('journals', id)).catch(() => null))?.data ?? []
   photos.value = await thumbs(images(docs, 12))
 })
 </script>

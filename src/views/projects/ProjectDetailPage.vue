@@ -75,6 +75,8 @@ import { useJournalsStore } from '@/stores/journals'
 import { useTasksStore } from '@/stores/tasks'
 import { PROJECT_TAB_SLUGS, directCreate, projectActions, projectTabFromSlug, projectTabs, type ProjectAction, type ProjectTab } from '@/utils/projectTabs'
 import { directionsUrl, fileSize, mapUrl, periodLabel, projectStatusColor, roundCoordinate } from '@/utils/projects'
+import { openDocument as openKeptDocument } from '@/offline/files'
+import { cachedFetch } from '@/offline/cache'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
@@ -348,7 +350,7 @@ const route = computed(() =>
 const newNote = ref('')
 const saving = ref(false)
 
-// Documents : seulement avec le réseau (fichiers privés, non copiés sur le téléphone)
+// Documents : liste gardée sur le téléphone ; fichiers gardés une fois ouverts (ou préchargés)
 const documents = ref<Document[] | null>(null)
 const documentsError = ref<string | null>(null)
 const opening = ref<number | null>(null)
@@ -356,19 +358,18 @@ const opening = ref<number | null>(null)
 async function loadDocuments(): Promise<void> {
   documentsError.value = null
   try {
-    documents.value = await api.documents.list('projects', projectId.value)
-  } catch {
-    documentsError.value = 'Documents disponibles seulement avec le réseau.'
+    const { data, offline } = await cachedFetch(`documents.projects.${projectId.value}`, () => api.documents.list('projects', projectId.value))
+    documents.value = data
+    if (offline && data === null) documentsError.value = 'Documents pas encore sur le téléphone : ouvrez cet onglet une fois avec le réseau.'
+  } catch (e) {
+    documentsError.value = (e as Error).message
   }
 }
 
 async function openDocument(doc: Document): Promise<void> {
   opening.value = doc.id
   try {
-    const blob = await api.documents.download(doc)
-    const url = URL.createObjectURL(blob)
-    window.open(url, '_blank')
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    await openKeptDocument(doc)
   } catch (e) {
     const toast = await toastController.create({ message: (e as Error).message, duration: 3000, position: 'top', color: 'danger' })
     await toast.present()

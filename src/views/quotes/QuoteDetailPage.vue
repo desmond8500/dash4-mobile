@@ -34,6 +34,7 @@ import { formatDate } from '@/utils/projects'
 import { quantitiesChoices, quoteStatusColor } from '@/utils/quotes'
 import { api } from '@/services/api'
 import { useSyncStore } from '@/stores/sync'
+import { keepFile, keptFile } from '@/offline/files'
 
 /** Devis en lecture sur le téléphone (la rédaction se fait sur le web). */
 const props = defineProps<{ id: string }>()
@@ -74,10 +75,16 @@ async function toast(message: string, color = 'warning'): Promise<void> {
 
 async function openQuantities(sectionId?: number): Promise<void> {
   if (!quote.value) return
-  if (!sync.online) return void toast('Le quantitatif demande le réseau.')
   exporting.value = true
+  const fileKey = `quantities-${quote.value.id}-${sectionId ?? 'all'}-${quote.value.updated_at ?? ''}`
   try {
-    const url = URL.createObjectURL(await api.quotes.quantities(quote.value.id, { sectionId }))
+    let blob = await keptFile(fileKey)
+    if (!blob) {
+      if (!sync.online) return void toast('Quantitatif pas encore gardé sur le téléphone : ouvrez-le une fois avec le réseau.')
+      blob = await api.quotes.quantities(quote.value.id, { sectionId })
+      await keepFile(fileKey, `Quantitatif ${quote.value.number}`, blob).catch(() => false)
+    }
+    const url = URL.createObjectURL(blob)
     window.open(url, '_blank')
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
   } catch (e) {

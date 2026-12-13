@@ -136,6 +136,7 @@ export const useClientRequestsStore = defineStore('clientRequests', () => {
     loaded,
     syncing,
     error,
+    allowed,
     load,
     refresh,
     find,

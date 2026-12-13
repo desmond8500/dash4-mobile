@@ -24,6 +24,7 @@ import { api } from '@/services/api'
 import { kv } from '@/offline/db'
 import { plain } from '@/offline/collection'
 import MarkdownView from '@/components/MarkdownView.vue'
+import { openDocument as openKeptDocument } from '@/offline/files'
 
 /**
  * Documentation d'un article du stock (fiche technique, notice, liens, notes) depuis un équipement du chantier,
@@ -78,11 +79,9 @@ onMounted(async () => {
 async function openDocument(doc: Document): Promise<void> {
   opening.value = doc.id
   try {
-    const url = URL.createObjectURL(await api.documents.download(doc))
-    window.open(url, '_blank')
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    await openKeptDocument(doc)
   } catch (e) {
-    const message = offline.value ? 'Le document s\'ouvre avec le réseau.' : (e as Error).message
+    const message = (e as Error).message
     await (await toastController.create({ message, duration: 3000, position: 'top', color: 'danger' })).present()
   } finally {
     opening.value = null

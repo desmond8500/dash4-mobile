@@ -33,6 +33,7 @@ import { useTasksStore } from '@/stores/tasks'
 import { useAuthStore } from '@/stores/auth'
 import { pendingCreations } from '@/offline/collection'
 import { hours, taskColor, taskDatesError, taskDatesForm, taskDatesPayload, type TaskDatesForm } from '@/utils/tasks'
+import { cachedFetch, cachedValue } from '@/offline/cache'
 
 /** Fiche tâche : commencer, terminer, cocher les sous-tâches, noter, photographier — même sans réseau. */
 const props = defineProps<{ id: string }>()
@@ -68,7 +69,9 @@ const day = computed(() => task.value?.starts_at?.slice(0, 10) ?? '')
 onMounted(async () => {
   await store.load()
   if (!task.value) await store.refresh().catch(() => undefined)
-  if (sync.online) notes.value = await api.notes.list('tasks', Number(props.id)).catch(() => [])
+  // Notes : copie du téléphone d'abord, puis la version à jour si le réseau est là
+  notes.value = (await cachedValue<typeof notes.value>(`notes.tasks.${props.id}`)) ?? notes.value
+  notes.value = (await cachedFetch(`notes.tasks.${props.id}`, () => api.notes.list('tasks', Number(props.id))).catch(() => null))?.data ?? notes.value
 })
 
 async function toast(message: string, color = 'success'): Promise<void> {

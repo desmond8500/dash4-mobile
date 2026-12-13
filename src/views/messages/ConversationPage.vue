@@ -26,6 +26,7 @@ import { useMessagingStore } from '@/stores/messaging'
 import { useSyncStore } from '@/stores/sync'
 import { pendingConversations, pendingMessages } from '@/utils/messaging'
 import { openPhotos } from '@/utils/lightbox'
+import { documentBlob, openDocument as openKeptDocument } from '@/offline/files'
 
 const props = defineProps<{ conversationKey: string }>()
 const auth = useAuthStore()
@@ -59,12 +60,11 @@ async function scrollDown(): Promise<void> {
 }
 
 function thumbnails(): void {
-  if (!sync.online) return
   for (const m of messages.value) {
     for (const d of m.files) {
       if ((d.mime_type ?? '').startsWith('image/') && !urls.value[d.id]) {
         urls.value = { ...urls.value, [d.id]: '' }
-        void api.documents.download(d).then((b) => (urls.value = { ...urls.value, [d.id]: URL.createObjectURL(b) })).catch(() => undefined)
+        void documentBlob(d).then((b) => (urls.value = { ...urls.value, [d.id]: URL.createObjectURL(b) })).catch(() => undefined)
       }
     }
   }
@@ -121,9 +121,7 @@ async function openFile(d: Document, all: Document[]): Promise<void> {
     const list = all.filter((x) => urls.value[x.id]).map((x) => ({ url: urls.value[x.id]!, name: x.name }))
     return openPhotos(list, urls.value[d.id]!)
   }
-  if (!sync.online) return
-  const url = URL.createObjectURL(await api.documents.download(d))
-  window.open(url, '_blank')
+  await openKeptDocument(d).catch(() => undefined)
 }
 
 async function actions(m: Message): Promise<void> {

@@ -20,6 +20,8 @@ import { router } from './router'
 import { useSyncStore } from './stores/sync'
 import { useProximityStore } from './stores/proximity'
 import { setupNotifications } from './services/geo'
+import { usePreloadStore } from './stores/preload'
+import { registerSW } from 'virtual:pwa-register'
 
 // Style clair TYTO (Mineral ou Paper) gardé sur le téléphone
 applyLightStyle(storedLightStyle(), false)
@@ -33,4 +35,9 @@ router.isReady().then(() => {
   // Rappels de proximité : toucher la notification ouvre la tâche, le projet ou le fournisseur
   void setupNotifications((route) => void router.push(route)).catch(() => undefined)
   void useProximityStore().start().catch(() => undefined)
+  // Hors ligne : tout ce que le compte peut voir est copié sur le téléphone, en tâche de fond
+  usePreloadStore().start()
 })
+
+// Application et photos gardées pour le hors ligne (mise à jour automatique)
+if ('serviceWorker' in navigator && import.meta.env.PROD) registerSW({ immediate: true })

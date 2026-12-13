@@ -35,6 +35,7 @@ import { useSyncStore } from '@/stores/sync'
 import { openLightbox } from '@/utils/lightbox'
 import { useExpensesStore } from '@/stores/expenses'
 import { expenseColor, expensesToReview } from '@/utils/expenses'
+import { documentBlob } from '@/offline/files'
 
 /** Mes dépenses (et celles de mes caisses) ; saisie hors ligne. */
 const store = useExpensesStore()
@@ -65,11 +66,13 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
 
 async function showReceipt(e: Expense): Promise<void> {
   if (!e.document) return
-  if (!sync.online) {
-    const toast = await toastController.create({ message: 'Le justificatif se consulte avec le réseau.', duration: 2500, position: 'top' })
+  let blob: Blob | null = null
+  try {
+    blob = await documentBlob(e.document)
+  } catch (err) {
+    const toast = await toastController.create({ message: (err as Error).message, duration: 3000, position: 'top' })
     return void (await toast.present())
   }
-  const blob = await api.documents.download(e.document).catch(() => null)
   if (blob) openLightbox([{ src: URL.createObjectURL(blob), caption: `${e.label} — ${formatMoney(e.amount)}` }])
 }
 

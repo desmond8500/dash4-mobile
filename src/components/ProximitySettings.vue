@@ -38,7 +38,7 @@ function missingRoute(type: 'project' | 'provider', id: number): string | null {
     <IonListHeader><IonLabel>Rappels de proximité</IonLabel></IonListHeader>
     <IonItem>
       <IonToggle :checked="store.settings.enabled" @ion-change="toggle($event.detail.checked)">
-        <span class="ion-text-wrap">Me prévenir près de mes chantiers et fournisseurs</span>
+        Activer les rappels
       </IonToggle>
     </IonItem>
     <IonItem v-if="store.settings.enabled">

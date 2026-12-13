@@ -180,6 +180,7 @@ export const useClientsStore = defineStore('clients', () => {
     loaded,
     syncing,
     error,
+    allowed,
     load,
     refresh,
     findClient,

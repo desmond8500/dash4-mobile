@@ -29,6 +29,8 @@ import MarkdownView from '@/components/MarkdownView.vue'
 import { useFleetStore } from '@/stores/fleet'
 import { formatDate } from '@/utils/projects'
 import { mileageError, stateColor } from '@/utils/fleet'
+import { documentBlob } from '@/offline/files'
+import { cachedFetch } from '@/offline/cache'
 
 /** Fiche d'un véhicule : papiers, entretiens à prévoir, relevé du compteur (hors ligne possible). */
 const props = defineProps<{ id: string }>()
@@ -69,10 +71,17 @@ const mainPhoto = computed(() => vehicle.value?.photo_url ?? null)
 
 /** Photos de la galerie (documents image), quand le réseau est là. */
 async function loadGallery(): Promise<void> {
-  if (!vehicle.value || offline.value) return
+  if (!vehicle.value) return
+  const id = vehicle.value.id
   try {
-    const docs = (await api.documents.list('vehicles', vehicle.value.id)).filter((d: Document) => (d.mime_type ?? '').startsWith('image/')).slice(0, 24)
-    gallery.value = await Promise.all(docs.map(async (d) => ({ url: URL.createObjectURL(await api.documents.download(d)), name: d.name })))
+    const list = (await cachedFetch(`documents.vehicles.${id}`, () => api.documents.list('vehicles', id))).data ?? []
+    const docs = list.filter((d: Document) => (d.mime_type ?? '').startsWith('image/')).slice(0, 24)
+    const out: Array<{ url: string; name: string }> = []
+    for (const d of docs) {
+      const blob = await documentBlob(d).catch(() => null)
+      if (blob) out.push({ url: URL.createObjectURL(blob), name: d.name })
+    }
+    gallery.value = out
   } catch {
     gallery.value = []
   }

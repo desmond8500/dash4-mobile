@@ -1,6 +1,6 @@
 {
   "name": "dash4-mobile",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -37,8 +37,10 @@
     "jsdom": "^31.0.1",
     "typescript": "~6.0.3",
     "vite": "^8.3.8",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.0",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.3.14",
+    "workbox-window": "^7.4.1"
   },
   "engines": {
     "node": ">=22"

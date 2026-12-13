@@ -9,6 +9,7 @@ import { api } from '@/services/api'
 import { useCommentsStore } from '@/stores/comments'
 import { useSyncStore } from '@/stores/sync'
 import { openLightbox, openPhotos } from '@/utils/lightbox'
+import { documentBlob } from '@/offline/files'
 
 /** Commentaires d'une fiche : lecture hors ligne, @ pour mentionner, photos ; envoi via la file d'attente. */
 const props = defineProps<{ type: CommentableType; id: number }>()
@@ -26,12 +27,11 @@ const suggestions = computed(() => (mention.value ? filterMentionable(thread.val
 
 onMounted(async () => {
   await store.load(props.type, props.id)
-  if (sync.online) {
-    await store.refresh(props.type, props.id)
-    for (const d of thread.value.items.flatMap((c) => c.files ?? []).filter((f) => f.mime_type?.startsWith('image/')).slice(0, 20)) {
-      const blob = await api.documents.download(d).catch(() => null)
-      if (blob) thumbs.value = { ...thumbs.value, [d.id]: URL.createObjectURL(blob) }
-    }
+  if (sync.online) await store.refresh(props.type, props.id).catch(() => undefined)
+  // Vignettes : gardées sur le téléphone, ou téléchargées avec le réseau
+  for (const d of thread.value.items.flatMap((c) => c.files ?? []).filter((f) => f.mime_type?.startsWith('image/')).slice(0, 20)) {
+    const blob = await documentBlob(d).catch(() => null)
+    if (blob) thumbs.value = { ...thumbs.value, [d.id]: URL.createObjectURL(blob) }
   }
 })
 
