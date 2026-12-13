@@ -18,6 +18,8 @@ import { applyLightStyle, storedLightStyle } from './utils/theme'
 import App from './App.vue'
 import { router } from './router'
 import { useSyncStore } from './stores/sync'
+import { useProximityStore } from './stores/proximity'
+import { setupNotifications } from './services/geo'
 
 // Style clair TYTO (Mineral ou Paper) gardé sur le téléphone
 applyLightStyle(storedLightStyle(), false)
@@ -28,4 +30,7 @@ const app = createApp(App).use(IonicVue, { mode: 'ios' }).use(createPinia()).use
 router.isReady().then(() => {
   app.mount('#app')
   void useSyncStore().start()
+  // Rappels de proximité : toucher la notification ouvre la tâche, le projet ou le fournisseur
+  void setupNotifications((route) => void router.push(route)).catch(() => undefined)
+  void useProximityStore().start().catch(() => undefined)
 })

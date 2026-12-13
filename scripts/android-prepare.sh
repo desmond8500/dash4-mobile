@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prépare le projet Android généré par Capacitor : icônes et écran de démarrage Dash4, permissions
-# (appareil photo pour les photos et le scan, position pour les rapports), numéro de version, signature.
+# (appareil photo pour les photos et le scan, position pour les rapports et les rappels de proximité), numéro de version, signature.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -26,6 +26,16 @@ for perm in CAMERA ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do
   grep -q "android.permission.$perm" "$MANIFEST" || sed -i "s#</manifest>#    <uses-permission android:name=\"android.permission.$perm\" />\n</manifest>#" "$MANIFEST"
 done
 grep -q 'android.hardware.camera' "$MANIFEST" || sed -i 's#</manifest>#    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>#' "$MANIFEST"
+
+# Rappels de proximité : petite icône des notifications (repère blanc) et nom du canal du suivi de position
+mkdir -p "$RES/drawable"
+cat > "$RES/drawable/ic_stat_dash4.xml" <<'XML'
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7zM12,11.5c-1.38,0 -2.5,-1.12 -2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5 -1.12,2.5 -2.5,2.5z" />
+</vector>
+XML
+STRINGS="$RES/values/strings.xml"
+grep -q 'capacitor_background_geolocation_notification_channel_name' "$STRINGS" || sed -i 's#</resources>#    <string name="capacitor_background_geolocation_notification_channel_name">Suivi de position (rappels de proximité)</string>\n    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_dash4</string>\n</resources>#' "$STRINGS"
 
 # Version : 0.1.<numéro de build> (le numéro de build augmente à chaque compilation)
 BUILD=${BUILD_NUMBER:-1}

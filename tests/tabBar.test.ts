@@ -11,7 +11,7 @@ describe('barre du bas', () => {
     )
     expect(bar.map((t) => t.name)).toEqual(['home', 'tasks', 'projects', 'messages'])
     expect(bar.length).toBe(TAB_BAR_SIZE - 1)
-    expect(more.map((t) => t.name)).toEqual(['client-requests', 'clients', 'stock', 'invoices', 'vehicles', 'expenses', 'practical-tools', 'profile'])
+    expect(more.map((t) => t.name)).toEqual(['client-requests', 'clients', 'stock', 'providers', 'invoices', 'vehicles', 'expenses', 'practical-tools', 'profile'])
   })
 
   it('met les tâches et les rapports en bas pour un technicien', () => {

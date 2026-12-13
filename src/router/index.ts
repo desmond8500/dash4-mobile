@@ -191,6 +191,19 @@ export const router = createRouter({
           meta: { accountTypes: ['manager'], permissions: ['stock.view'] },
         },
         {
+          path: 'fournisseurs',
+          name: 'providers',
+          component: () => import('@/views/providers/ProvidersPage.vue'),
+          meta: { accountTypes: ['manager'], permissions: ['stock.view', 'purchases.view', 'purchases.view.own'] },
+        },
+        {
+          path: 'fournisseurs/:id(\\d+)',
+          name: 'provider',
+          component: () => import('@/views/providers/ProviderPage.vue'),
+          props: true,
+          meta: { accountTypes: ['manager'], permissions: ['stock.view', 'purchases.view', 'purchases.view.own'] },
+        },
+        {
           path: 'stock/:id(\\d+)',
           name: 'stock-article',
           component: () => import('@/views/stock/ArticlePage.vue'),

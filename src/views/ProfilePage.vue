@@ -31,6 +31,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
 import { useSyncStore } from '@/stores/sync'
 import { profileChanges } from '@/utils/profile'
+import ProximitySettings from '@/components/ProximitySettings.vue'
 
 const auth = useAuthStore()
 const sync = useSyncStore()
@@ -213,6 +214,8 @@ async function logout(): Promise<void> {
         </IonItem>
         <IonItem lines="none"><IonNote>Les alertes de sécurité restent toujours actives.</IonNote></IonItem>
       </IonList>
+
+      <ProximitySettings />
 
       <IonList inset>
         <IonItem button :detail="!pwdOpen" @click="pwdOpen = !pwdOpen">
