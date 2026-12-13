@@ -1,12 +1,26 @@
 <script setup lang="ts">
-import { codeFontSize, planSymbol, type PlanIcon } from '@dash4/shared'
+import { computed, ref, watchEffect } from 'vue'
+import { codeFontSize, isTintableIcon, planSymbol, type PlanIcon } from '@dash4/shared'
+import { tintedImageUrl } from '@/utils/iconTint'
 
 /** Symbole d'un repère ou d'une ligne de légende : image de l'icône, ou forme colorée avec son code (DOF, CDI…). */
 const props = defineProps<{ icon: PlanIcon | null; color: string; image?: string | null; rotation?: number; mirrored?: boolean; uid: string }>()
+// Image à couleur modifiable : recolorée dans la couleur du repère (nuances gardées)
+const tinted = ref<string>()
+watchEffect(() => {
+  const src = props.image
+  const color = props.color
+  tinted.value = undefined
+  if (!src || !isTintableIcon(props.icon)) return
+  void tintedImageUrl(src, color).then((u) => {
+    if (props.image === src && props.color === color) tinted.value = u
+  }).catch(() => undefined)
+})
+const src = computed(() => (isTintableIcon(props.icon) ? (tinted.value ?? props.image) : props.image))
 </script>
 
 <template>
-  <img v-if="props.icon?.file_path && props.image" :src="props.image" alt="" class="glyph" :style="{ transform: `rotate(${props.rotation ?? 0}deg)${props.mirrored ? ' scaleX(-1)' : ''}` }" />
+  <img v-if="props.icon?.file_path && props.image" :src="src ?? undefined" alt="" class="glyph" :style="{ transform: `rotate(${props.rotation ?? 0}deg)${props.mirrored ? ' scaleX(-1)' : ''}` }" />
   <svg v-else class="glyph" viewBox="-1 -1 26 26" aria-hidden="true" :style="{ transform: `rotate(${props.rotation ?? 0}deg)` }">
     <!-- Miroir : seule la forme est retournée, le code (DOF, NC2…) reste lisible -->
     <g :transform="props.mirrored ? 'matrix(-1 0 0 1 24 0)' : undefined">
