@@ -29,7 +29,7 @@ import {
   type RefresherCustomEvent,
 } from '@ionic/vue'
 import { constructOutline, locationOutline, personOutline, qrCodeOutline } from 'ionicons/icons'
-import { loanDueText, TOOL_STATUS_LABELS } from '@dash4/shared'
+import { loanDueText, TOOL_STATUS_LABELS, locationLabel } from '@dash4/shared'
 import { useToolsStore } from '@/stores/tools'
 import { useAuthStore } from '@/stores/auth'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
@@ -119,7 +119,7 @@ async function onCode(code: string): Promise<void> {
             </div>
           </div>
           <div class="card-meta">
-            <span><IonIcon :icon="locationOutline" /> {{ item.storage_location?.name ?? 'Emplacement non indiqué' }}</span>
+            <span><IonIcon :icon="locationOutline" /> {{ item.storage_location ? locationLabel(item.storage_location) : 'Emplacement non indiqué' }}</span>
             <span v-if="item.current_loan"><IonIcon :icon="personOutline" /> {{ item.current_loan.borrower_label }} ·&nbsp;<IonText :color="toolColor(item.current_loan.state)">{{ loanDueText(item.current_loan) }}</IonText></span>
           </div>
           <div class="card-foot"><IonNote :color="toolColor(statusOf(item))"><strong>{{ TOOL_STATUS_LABELS[statusOf(item)] }}</strong></IonNote></div>
@@ -133,7 +133,7 @@ async function onCode(code: string): Promise<void> {
           </IonThumbnail>
           <IonLabel class="ion-text-wrap">
             <h2>{{ t.name }}</h2>
-            <p>{{ [t.code, t.storage_location?.name].filter(Boolean).join(' · ') }}</p>
+            <p>{{ [t.code, t.storage_location ? locationLabel(t.storage_location) : null].filter(Boolean).join(' · ') }}</p>
             <p v-if="t.current_loan">
               Chez {{ t.current_loan.borrower_label }} ·
               <IonText :color="toolColor(t.current_loan.state)">{{ loanDueText(t.current_loan) }}</IonText>

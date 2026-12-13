@@ -31,7 +31,7 @@ import { barcodeOutline, cubeOutline } from 'ionicons/icons'
 import { useStockStore } from '@/stores/stock'
 import { useToolsStore } from '@/stores/tools'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
-import { formatQty, locationsOf, scannerSupported, stockBadge } from '@/utils/stock'
+import { formatQty, inLocation, locationsOf, scannerSupported, stockBadge } from '@/utils/stock'
 
 /** Stock : recherche et scan sans réseau, stock bas. */
 const store = useStockStore()
@@ -42,12 +42,12 @@ const search = ref('')
 const scanOpen = ref(false)
 const canScan = scannerSupported()
 
-const locationId = ref<number | null>(null)
+const locationPath = ref<string | null>(null)
 const locations = computed(() => locationsOf(store.active))
 const list = computed(() =>
   store
     .search(search.value, segment.value === 'low' ? store.low : store.active)
-    .filter((a) => locationId.value === null || a.storage_location_id === locationId.value)
+    .filter((a) => inLocation(a, locationPath.value))
     .slice(0, 200),
 )
 
@@ -104,9 +104,9 @@ async function onCode(code: string): Promise<void> {
         </IonSegment>
       </IonToolbar>
       <IonToolbar v-if="locations.length">
-        <IonSelect v-model="locationId" label="Emplacement" interface="action-sheet" cancel-text="Annuler" class="ion-padding-horizontal">
+        <IonSelect v-model="locationPath" label="Emplacement" interface="action-sheet" cancel-text="Annuler" class="ion-padding-horizontal">
           <IonSelectOption :value="null">Tous les emplacements</IonSelectOption>
-          <IonSelectOption v-for="l in locations" :key="l.id" :value="l.id">{{ l.name }} ({{ l.count }})</IonSelectOption>
+          <IonSelectOption v-for="l in locations" :key="l.path" :value="l.path">{{ '\u2003'.repeat(l.depth) }}{{ l.name }} ({{ l.count }})</IonSelectOption>
         </IonSelect>
       </IonToolbar>
     </IonHeader>

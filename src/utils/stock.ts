@@ -48,14 +48,29 @@ export function scannerSupported(win: unknown = typeof window === 'undefined' ? 
   return !!w?.BarcodeDetector && !!w.navigator?.mediaDevices
 }
 
-/** Emplacements où sont rangés ces articles, avec le nombre d'articles (pour filtrer sans réseau). */
-export function locationsOf(articles: Array<Pick<Article, 'storage_location_id' | 'location'>>): Array<{ id: number; name: string; count: number }> {
-  const byId = new Map<number, { id: number; name: string; count: number }>()
+const PATH_SEPARATOR = ' › '
+
+/**
+ * Emplacements où sont rangés ces articles, avec le nombre d'articles (pour filtrer sans réseau).
+ * Emplacements imbriqués : chaque niveau du chemin (« Magasin », « Magasin › Armoire A »…) est proposé,
+ * et compte aussi les articles rangés plus bas. `path` est la clé du filtre.
+ */
+export function locationsOf(articles: Array<Pick<Article, 'storage_location_id' | 'location'>>): Array<{ path: string; name: string; depth: number; count: number }> {
+  const byPath = new Map<string, { path: string; name: string; depth: number; count: number }>()
   for (const a of articles) {
-    if (a.storage_location_id === null || a.storage_location_id === undefined) continue
-    const entry = byId.get(a.storage_location_id) ?? { id: a.storage_location_id, name: a.location ?? '', count: 0 }
-    entry.count++
-    byId.set(a.storage_location_id, entry)
+    if (a.storage_location_id === null || a.storage_location_id === undefined || !a.location) continue
+    const parts = a.location.split(PATH_SEPARATOR)
+    parts.forEach((name, i) => {
+      const path = parts.slice(0, i + 1).join(PATH_SEPARATOR)
+      const entry = byPath.get(path) ?? { path, name, depth: i, count: 0 }
+      entry.count++
+      byPath.set(path, entry)
+    })
   }
-  return [...byId.values()].sort((x, y) => x.name.localeCompare(y.name, 'fr'))
+  return [...byPath.values()].sort((x, y) => x.path.split(PATH_SEPARATOR).join('\u0001').localeCompare(y.path.split(PATH_SEPARATOR).join('\u0001'), 'fr'))
+}
+
+/** L'article est rangé dans cet emplacement ou dans un de ses sous-emplacements. */
+export function inLocation(article: Pick<Article, 'location'>, path: string | null): boolean {
+  return path === null || article.location === path || !!article.location?.startsWith(path + PATH_SEPARATOR)
 }

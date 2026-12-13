@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Article } from '@dash4/shared'
 import { TABS, visibleTabs } from '../src/tabs'
-import { findByCode, formatQty, locationsOf, projectedQuantity, scannerSupported, stockBadge } from '../src/utils/stock'
+import { findByCode, formatQty, inLocation, locationsOf, projectedQuantity, scannerSupported, stockBadge } from '../src/utils/stock'
 
 const item = (type: string, quantity: number) => ({ payload: { type, quantity } })
 
@@ -42,17 +42,24 @@ describe('stock sur le téléphone', () => {
     expect(visibleTabs('technician', (p) => p.includes('stock.view')).map((t) => t.name)).not.toContain('stock')
   })
 
-  it('liste les emplacements des articles pour filtrer sans réseau', () => {
-    expect(
-      locationsOf([
-        { storage_location_id: 2, location: 'Étagère B' },
-        { storage_location_id: 1, location: 'Étagère A' },
-        { storage_location_id: 2, location: 'Étagère B' },
-        { storage_location_id: null, location: null },
-      ]),
-    ).toEqual([
-      { id: 1, name: 'Étagère A', count: 1 },
-      { id: 2, name: 'Étagère B', count: 2 },
+  it('liste les emplacements des articles pour filtrer sans réseau, niveaux compris', () => {
+    const articles = [
+      { storage_location_id: 2, location: 'Magasin › Armoire B' },
+      { storage_location_id: 1, location: 'Magasin › Armoire A › Étagère 1' },
+      { storage_location_id: 2, location: 'Magasin › Armoire B' },
+      { storage_location_id: 3, location: 'Camion' },
+      { storage_location_id: null, location: null },
+    ]
+    expect(locationsOf(articles)).toEqual([
+      { path: 'Camion', name: 'Camion', depth: 0, count: 1 },
+      { path: 'Magasin', name: 'Magasin', depth: 0, count: 3 },
+      { path: 'Magasin › Armoire A', name: 'Armoire A', depth: 1, count: 1 },
+      { path: 'Magasin › Armoire A › Étagère 1', name: 'Étagère 1', depth: 2, count: 1 },
+      { path: 'Magasin › Armoire B', name: 'Armoire B', depth: 1, count: 2 },
     ])
+    expect(articles.filter((a) => inLocation(a, 'Magasin'))).toHaveLength(3)
+    expect(articles.filter((a) => inLocation(a, 'Magasin › Armoire A'))).toHaveLength(1)
+    expect(inLocation({ location: 'Magasin › Armoire AB' }, 'Magasin › Armoire A')).toBe(false)
+    expect(articles.filter((a) => inLocation(a, null))).toHaveLength(5)
   })
 })

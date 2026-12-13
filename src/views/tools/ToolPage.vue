@@ -24,7 +24,7 @@ import {
   IonToolbar,
   toastController,
 } from '@ionic/vue'
-import { loanDueText, TOOL_CONDITION_LABELS, TOOL_STATUS_LABELS, type Tool, type ToolCondition } from '@dash4/shared'
+import { loanDueText, TOOL_CONDITION_LABELS, TOOL_STATUS_LABELS, type Tool, type ToolCondition, locationLabel } from '@dash4/shared'
 import MarkdownView from '@/components/MarkdownView.vue'
 import SearchSelect from '@/components/SearchSelect.vue'
 import { useToolsStore } from '@/stores/tools'
@@ -152,7 +152,7 @@ async function remind(): Promise<void> {
             <IonLabel class="ion-text-wrap">
               <h2>{{ tool.name }}</h2>
               <p>{{ [tool.code, tool.article?.brand, tool.serial_number ? `S/N ${tool.serial_number}` : null].filter(Boolean).join(' · ') }}</p>
-              <p>{{ tool.condition.label }}<template v-if="tool.storage_location"> · rangé à {{ tool.storage_location.name }}</template></p>
+              <p>{{ tool.condition.label }}<template v-if="tool.storage_location"> · rangé à {{ locationLabel(tool.storage_location) }}</template></p>
             </IonLabel>
             <IonNote slot="end" :color="toolColor(status)">{{ TOOL_STATUS_LABELS[status] }}</IonNote>
           </IonItem>
