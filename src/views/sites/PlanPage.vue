@@ -237,7 +237,7 @@ function openEquipment(id: number): void {
             :aria-label="markerName(m)"
             @click.stop="selected = m"
           >
-            <PlanGlyph :icon="iconOf(m)" :color="markerColor(m, iconOf(m))" :image="iconOf(m) ? icons.images[iconOf(m)!.id] : null" :rotation="m.rotation ?? 0" :uid="`m${m.id}`" />
+            <PlanGlyph :icon="iconOf(m)" :color="markerColor(m, iconOf(m))" :image="iconOf(m) ? icons.images[iconOf(m)!.id] : null" :rotation="m.rotation ?? 0" :mirrored="!!m.mirrored" :uid="`m${m.id}`" />
             <span v-if="showLabel(m)">{{ m.label ?? equipment(m.equipment_id)?.name ?? '' }}</span>
           </button>
         </div>
