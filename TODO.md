@@ -15,3 +15,7 @@
 - [x] Modifier un client depuis le mobile — nom, type, statut, favori, adresse, téléphones et e-mails (plusieurs, avec libellé), notes ; aussi sans réseau, envoyé au retour du réseau (droit `clients.update`)
 - [x] Modifier un contact — civilité, prénom, nom, fonction, société, téléphone et e-mail principaux, autres numéros et adresses, notes
 - [ ] Changer le logo du client depuis le téléphone
+
+## Accueil
+
+- [x] Cartes de l'accueil en masonry — une colonne sur téléphone ; sur tablette ou écran large, plusieurs colonnes rangées sans trou selon la hauteur des cartes

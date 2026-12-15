@@ -64,6 +64,7 @@ import { homeTiles } from '@/utils/dashboard'
 import { notificationRoute } from '@/utils/notifications'
 import type { AppNotification } from '@dash4/shared'
 import { isOnDay, isoDay } from '@/utils/tasks'
+import { vMasonry } from '@/directives/masonry'
 
 
 const auth = useAuthStore()
@@ -294,6 +295,8 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
         </button>
       </div>
 
+      <!-- Cartes en masonry : une colonne sur téléphone, plusieurs sur tablette ou écran large -->
+      <div v-masonry class="cards">
       <!-- Projets en cours (avancement des chantiers) -->
       <section v-if="!isTech && runningSites.length" class="block">
         <div class="block-head">
@@ -427,6 +430,8 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
           </IonItem>
         </IonCardContent>
       </IonCard>
+
+      </div>
 
       </template>
 
@@ -826,6 +831,17 @@ ion-card {
   border: 1px solid var(--tyto-border, rgba(0, 0, 0, 0.06));
   border-radius: 16px;
   box-shadow: none;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 0.75rem;
+  grid-auto-rows: 4px;
+  align-items: start;
+}
+.cards > * {
+  align-self: start;
+  margin: 0;
 }
 ion-card-title {
   font-size: 1rem;
