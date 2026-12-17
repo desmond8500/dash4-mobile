@@ -7,6 +7,8 @@ declare module 'vue-router' {
     accountTypes?: Array<'manager' | 'technician'>
     /** Au moins une de ces permissions est nécessaire. */
     permissions?: string[]
+    /** Réservé aux administrateurs. */
+    adminOnly?: boolean
   }
 }
 
@@ -14,6 +16,7 @@ export interface GuardState {
   isAuthenticated: boolean
   accountType: 'manager' | 'technician' | null
   canAny: (permissions: string[]) => boolean
+  isAdmin?: boolean
 }
 
 export function resolveNavigation(to: RouteLocationNormalized, state: GuardState): true | RouteLocationRaw {
@@ -27,6 +30,10 @@ export function resolveNavigation(to: RouteLocationNormalized, state: GuardState
 
   // Un écran réservé à l'autre type de compte n'est pas accessible, même par un lien direct
   if (to.meta.accountTypes && !to.meta.accountTypes.includes(state.accountType)) {
+    return { name: 'home' }
+  }
+
+  if (to.meta.adminOnly && !state.isAdmin) {
     return { name: 'home' }
   }
 

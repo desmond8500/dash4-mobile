@@ -1,4 +1,4 @@
-import { storefrontOutline, gitNetworkOutline, calculatorOutline, mapOutline, keyOutline, bookOutline, checkboxOutline, briefcaseOutline, businessOutline, carOutline, chatbubblesOutline, cubeOutline, documentTextOutline, homeOutline, walletOutline, personCircleOutline, chatbubbleEllipsesOutline } from 'ionicons/icons'
+import { libraryOutline, storefrontOutline, gitNetworkOutline, calculatorOutline, mapOutline, keyOutline, bookOutline, checkboxOutline, briefcaseOutline, businessOutline, carOutline, chatbubblesOutline, cubeOutline, documentTextOutline, homeOutline, walletOutline, personCircleOutline, chatbubbleEllipsesOutline } from 'ionicons/icons'
 
 /**
  * Onglets du bas de l'écran, selon le type de compte et les permissions.
@@ -15,6 +15,8 @@ export interface TabEntry {
   accountTypes: Array<'manager' | 'technician'>
   /** Au moins une de ces permissions (vide = tout compte du bon type). */
   permissions: string[]
+  /** Réservé aux administrateurs. */
+  adminOnly?: boolean
 }
 
 export const TABS: TabEntry[] = [
@@ -113,15 +115,21 @@ export const TABS: TabEntry[] = [
   // Calculs et conversions (texte Galaxy Dimension…) : ouverts à tous, hors ligne
   { name: 'practical-tools', label: 'Outils pratiques', icon: calculatorOutline, accountTypes: ['manager', 'technician'], permissions: [] },
   { name: 'messages', label: 'Messages', icon: chatbubbleEllipsesOutline, accountTypes: ['manager', 'technician'], permissions: [] },
+  // Guide d'utilisation : administrateurs seulement pour le moment
+  { name: 'documentation', label: 'Documentation', icon: libraryOutline, accountTypes: ['manager', 'technician'], permissions: [], adminOnly: true },
   { name: 'profile', label: 'Profil', icon: personCircleOutline, accountTypes: ['manager', 'technician'], permissions: [] },
 ]
 
 export function visibleTabs(
   accountType: 'manager' | 'technician',
   canAny: (permissions: string[]) => boolean,
+  isAdmin = false,
 ): TabEntry[] {
   return TABS.filter(
-    (tab) => tab.accountTypes.includes(accountType) && (tab.permissions.length === 0 || canAny(tab.permissions)),
+    (tab) =>
+      (!tab.adminOnly || isAdmin) &&
+      tab.accountTypes.includes(accountType) &&
+      (tab.permissions.length === 0 || canAny(tab.permissions)),
   )
 }
 
@@ -144,8 +152,9 @@ export const PRIMARY: Record<'manager' | 'technician', string[]> = {
 export function splitTabs(
   accountType: 'manager' | 'technician',
   canAny: (permissions: string[]) => boolean,
+  isAdmin = false,
 ): { bar: TabEntry[]; more: TabEntry[] } {
-  const all = visibleTabs(accountType, canAny)
+  const all = visibleTabs(accountType, canAny, isAdmin)
   if (all.length <= TAB_BAR_SIZE) return { bar: all, more: [] }
   const order = PRIMARY[accountType]
   const bar = order

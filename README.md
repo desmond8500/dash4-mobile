@@ -14,6 +14,7 @@ Elle fonctionne **hors ligne** et se synchronise au retour du réseau.
 - Hors ligne : cache local et **file d'attente** des actions dans IndexedDB (`src/offline/`), chaque action avec un `client_uuid` anti-doublon, envoi automatique au retour du réseau, au retour au premier plan et toutes les minutes
 - Bandeau « Hors ligne », écran de synchronisation (en attente, refusées, dernier envoi)
 - Effacement des données locales à la déconnexion, au changement de compte ou de type de compte
+- Documentation intégrée (Plus › Documentation, administrateurs seulement, hors ligne) : guide utilisateur avec recherche, écrit dans `src/docs/*.md`
 
 ## Développement
 

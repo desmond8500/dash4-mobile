@@ -6,3 +6,4 @@
 - Seules les données que le compte a le droit de voir sont stockées sur le téléphone ; tout est effacé à la déconnexion ou au changement de type de compte.
 - Appels API via `api` (`src/services/api.ts`, client de `@dash4/shared`).
 - Push direct sur `main` ; tests Vitest pour la logique (file d'attente, navigation, onglets).
+- Documentation (guide utilisateur, écran /documentation dans « Plus », réservé aux administrateurs, embarqué donc lisible hors ligne) : un fichier Markdown par page dans `src/docs/` (`NN-slug.md`, `# Titre`, sections `## `, ligne `<!-- mots-clés : … -->` pour la recherche ; pas de tableaux). **Toute fonction ajoutée ou modifiée met à jour la page concernée dans le même commit.**

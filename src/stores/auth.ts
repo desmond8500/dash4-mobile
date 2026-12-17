@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { ApiError, can as canFn, canAny as canAnyFn, isTechnician as isTechnicianFn } from '@dash4/shared'
+import { ApiError, can as canFn, canAny as canAnyFn, isAdmin as isAdminFn, isTechnician as isTechnicianFn } from '@dash4/shared'
 import type { CurrentUser, LoginPayload } from '@dash4/shared'
 import { api, tokenStorage } from '@/services/api'
 import { kv, wipeLocalData } from '@/offline/db'
@@ -19,6 +19,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => user.value !== null)
   const isTechnician = computed(() => isTechnicianFn(user.value))
+  const isAdmin = computed(() => isAdminFn(user.value))
 
   function can(permission: string): boolean {
     return canFn(user.value, permission)
@@ -95,5 +96,5 @@ export const useAuthStore = defineStore('auth', () => {
   // Thème du compte (préférences), appliqué dès qu'il est connu
   watch(() => user.value?.preferences?.theme, (theme) => applyTheme(theme), { immediate: true })
 
-  return { user, ready, isAuthenticated, isTechnician, can, canAny, init, refresh, setLocal, login, logout, clear }
+  return { user, ready, isAuthenticated, isTechnician, isAdmin, can, canAny, init, refresh, setLocal, login, logout, clear }
 })

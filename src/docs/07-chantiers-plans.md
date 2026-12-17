@@ -1,0 +1,29 @@
+# Chantiers, plans et équipements
+
+Onglet **Plans** et fiche **Chantier** d'un projet. Tout est lisible sans réseau.
+
+<!-- mots-clés : chantier, plan, équipement, caméra, numéro de série, adresse ip, baie, rack, synoptique, scanner, avancement, système, calque, légende -->
+
+## Plans
+
+- **Mes chantiers** : les plans des projets que vous suivez ; recherche par plan, projet, bâtiment ou niveau.
+- **Disponible hors ligne** indique les plans gardés sur le téléphone.
+- Sur un plan : zoom, **Vue entière**, pages, **Calques**, **Légende**, **Chercher sur le plan** (équipement, n° de série, adresse IP). Toucher un repère ouvre l'équipement.
+
+## Fiche chantier
+
+Systèmes installés et leurs équipements, avec caractéristiques.
+
+- Recherche par équipement, adresse IP, n° de série.
+- **Documents du système** (ceux du chantier et ceux du catalogue), **Synoptique (PDF)** des bâtiments, **Schéma PDF** des baies.
+- **Relever l'avancement** du chantier.
+
+## Ajouter ou modifier un équipement
+
+**Ajouter un équipement** : système, nom, type, modèle, emplacement, quantité, état, équipement principal (s'il est dans un autre), article du stock lié, caractéristiques libres.
+
+- **Scanner le n° de série** avec l'appareil photo.
+- **Enregistrer et dupliquer** pour saisir vite des équipements semblables.
+- La **documentation** de l'article lié (documents, liens, notes) s'ouvre depuis l'équipement.
+
+Depuis un devis (gestionnaires) : **Créer les appareils du chantier** à partir de ses lignes.

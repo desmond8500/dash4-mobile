@@ -48,7 +48,7 @@ onUnmounted(() => {
 })
 
 // Barre du bas : 4 entrées principales + « Plus » (le reste dans une feuille qui monte du bas)
-const split = computed(() => (auth.user ? splitTabs(auth.user.account_type.value, auth.canAny) : { bar: [], more: [] }))
+const split = computed(() => (auth.user ? splitTabs(auth.user.account_type.value, auth.canAny, auth.isAdmin) : { bar: [], more: [] }))
 const route = useRoute()
 const moreOpen = ref(false)
 

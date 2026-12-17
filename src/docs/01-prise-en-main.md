@@ -1,0 +1,38 @@
+# Prise en main
+
+L'application mobile Dash4 sert aux **gestionnaires** comme aux **techniciens**. Chacun voit les rubriques de son type de compte et de son profil ; un technicien ne voit jamais de prix.
+
+<!-- mots-clés : connexion, login, mot de passe, onglets, plus, créer, recherche, thème, notifications, installer, apk, android -->
+
+## Installer l'application
+
+- **Android** : l'APK signé est publié automatiquement à chaque nouvelle version ; installez-le, les versions suivantes s'installent par-dessus.
+- **Navigateur** : la version web s'ouvre sur un téléphone ; « Ajouter à l'écran d'accueil » donne une application plein écran.
+
+## Se connecter
+
+Saisissez votre **adresse e-mail** et votre **mot de passe**. Lien **Mot de passe oublié ?** pour en recevoir un nouveau par e-mail.
+
+La session reste ouverte sur le téléphone : l'application s'ouvre même sans réseau.
+
+## Naviguer
+
+- La **barre du bas** montre les rubriques les plus utiles pour votre type de compte.
+- **Plus de rubriques** ouvre les autres (Stock, Factures, Véhicules, Outils pratiques…).
+- Le bouton **Créer** (au centre) propose les créations rapides permises : tâche, demande, rapport, dépense…
+- Des pastilles signalent les éléments en attente (demandes à traiter, messages non lus…).
+
+## Accueil et recherche
+
+L'accueil résume votre activité : tâches **en retard**, montants **à encaisser** (gestionnaires), vue **Moi** ou **Équipe**, liens **Tout voir**.
+
+Le champ **Rechercher dans Dash4** cherche dans les clients, projets, devis, articles…
+
+## Notifications
+
+La page **Notifications** liste les mentions, relances, décisions et rappels. Filtre des non lues, **Tout marquer comme lu**.
+
+## Affichage
+
+- **Thème** clair ou sombre : dans *Profil › Préférences*.
+- Plusieurs listes ont une bascule **Liste / Cartes**.

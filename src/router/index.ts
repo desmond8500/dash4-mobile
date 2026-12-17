@@ -347,6 +347,19 @@ export const router = createRouter({
           props: true,
         },
         {
+          path: 'documentation',
+          name: 'documentation',
+          component: () => import('@/views/docs/DocsPage.vue'),
+          meta: { adminOnly: true },
+        },
+        {
+          path: 'documentation/:slug',
+          name: 'documentation-page',
+          component: () => import('@/views/docs/DocPage.vue'),
+          props: true,
+          meta: { adminOnly: true },
+        },
+        {
           path: 'profil',
           name: 'profile',
           component: () => import('@/views/ProfilePage.vue'),
@@ -370,6 +383,7 @@ router.beforeEach(async (to) => {
     isAuthenticated: auth.isAuthenticated,
     accountType: auth.user?.account_type.value ?? null,
     canAny: auth.canAny,
+    isAdmin: auth.isAdmin,
   })
 })
 
