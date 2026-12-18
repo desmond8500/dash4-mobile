@@ -17,20 +17,18 @@ import {
   IonListHeader,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonSpinner,
   IonText,
   IonTitle,
   IonToolbar,
-  type RefresherCustomEvent,
 } from '@ionic/vue'
 import { add, callOutline, cloudUploadOutline, locationOutline, mailOutline, star } from 'ionicons/icons'
 import { useAuthStore } from '@/stores/auth'
 import { useClientsStore } from '@/stores/clients'
 import { matchesSearch } from '@/offline/collection'
 import ClientLogo from '@/components/ClientLogo.vue'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const viewMode = useViewMode('clients')
 const auth = useAuthStore()
@@ -59,9 +57,8 @@ onMounted(async () => {
   void store.refresh()
 })
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh()
-  await event.target.complete()
 }
 </script>
 
@@ -78,9 +75,7 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
     </IonHeader>
 
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
 
       <IonList v-if="store.pendingClients.length">
         <IonListHeader>

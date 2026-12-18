@@ -27,6 +27,7 @@ import { useSyncStore } from '@/stores/sync'
 import { pendingConversations, pendingMessages } from '@/utils/messaging'
 import { openPhotos } from '@/utils/lightbox'
 import { documentBlob, openDocument as openKeptDocument } from '@/offline/files'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const props = defineProps<{ conversationKey: string }>()
 const auth = useAuthStore()
@@ -84,6 +85,13 @@ async function refresh(): Promise<boolean> {
 function onVisibility(): void {
   if (document.visibilityState === 'visible') poller.start()
   else poller.stop()
+}
+
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  if (!id.value) return
+  await store.refreshThread(id.value)
+  thumbnails()
 }
 
 onMounted(async () => {
@@ -162,6 +170,7 @@ async function actions(m: Message): Promise<void> {
       </IonToolbar>
     </IonHeader>
     <IonContent ref="content" class="ion-padding">
+      <PullToRefresh :refresh="refreshPage" />
       <p v-if="!id && !sync.online" class="hint">Conversation créée hors ligne : elle partira au retour du réseau.</p>
       <div v-for="(m, i) in messages" :key="m.id" class="msg" :class="{ mine: isMine(m), grouped: sameGroup(messages[i - 1], m) }">
         <span v-if="!isMine(m) && conversation?.type === 'group' && !sameGroup(messages[i - 1], m)" class="author">{{ m.author?.full_name }}</span>

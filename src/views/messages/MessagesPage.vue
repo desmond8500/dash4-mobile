@@ -17,8 +17,6 @@ import {
   IonModal,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonSegment,
   IonSegmentButton,
@@ -28,7 +26,6 @@ import {
   IonToolbar,
   toastController,
   useIonRouter,
-  type RefresherCustomEvent,
 } from '@ionic/vue'
 import { cloudUploadOutline, createOutline, peopleOutline } from 'ionicons/icons'
 import { filterConversations, messageTime } from '@dash4/shared'
@@ -37,6 +34,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useMessagingStore } from '@/stores/messaging'
 import { useSyncStore } from '@/stores/sync'
 import { pendingConversations } from '@/utils/messaging'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const auth = useAuthStore()
 const store = useMessagingStore()
@@ -58,9 +56,8 @@ onMounted(async () => {
   if (!store.users.length) void store.refreshUsers()
 })
 
-async function onRefresh(e: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await Promise.all([store.refresh(), store.refreshUsers()])
-  await e.target.complete()
 }
 
 const other = (c: (typeof store.conversations)[number]) => c.members.find((m) => m.id !== auth.user?.id)
@@ -94,7 +91,7 @@ async function create(): Promise<void> {
       </IonToolbar>
     </IonHeader>
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh"><IonRefresherContent /></IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
       <IonList>
         <IonItem v-for="p in waiting" :key="p.id" button @click="router.push({ name: 'conversation', params: { conversationKey: p.id } })">
           <IonIcon slot="start" :icon="cloudUploadOutline" color="warning" />

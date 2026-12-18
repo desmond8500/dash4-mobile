@@ -16,8 +16,6 @@ import {
   IonList,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonSegment,
   IonSegmentButton,
@@ -26,7 +24,6 @@ import {
   IonTitle,
   IonToolbar,
   toastController,
-  type RefresherCustomEvent,
 } from '@ionic/vue'
 import { constructOutline, locationOutline, personOutline, qrCodeOutline } from 'ionicons/icons'
 import { loanDueText, TOOL_STATUS_LABELS, locationLabel } from '@dash4/shared'
@@ -36,6 +33,7 @@ import BarcodeScanner from '@/components/BarcodeScanner.vue'
 import { matches } from '@/utils/home'
 import { scannerSupported } from '@/utils/stock'
 import { displayedStatus, toolColor } from '@/utils/tools'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Outillage : outils visibles par le compte (hors ligne), scan de l'étiquette QR pour ouvrir la fiche. */
 const viewMode = useViewMode('tools')
@@ -50,9 +48,8 @@ const query = ref('')
 
 onMounted(() => void store.load().then(() => store.refresh()).catch(() => undefined))
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh().catch(() => undefined)
-  await event.target.complete()
 }
 
 const statusOf = (t: (typeof store.items)[number]) => displayedStatus(t, store.pendingFor(t.id))
@@ -105,7 +102,7 @@ async function onCode(code: string): Promise<void> {
       <IonToolbar><IonSearchbar v-model="query" :debounce="150" placeholder="Outil, numéro, emprunteur…" aria-label="Rechercher un outil" /></IonToolbar>
     </IonHeader>
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh"><IonRefresherContent /></IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
       <CardList v-if="viewMode === 'cards'" :items="shown" :to="(t) => ({ name: 'tool', params: { id: t.id } })">
         <template #card="{ item }">
           <div class="card-head">

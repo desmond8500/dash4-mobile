@@ -14,14 +14,11 @@ import {
   IonListHeader,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonSegment,
   IonSegmentButton,
   IonText,
   IonTitle,
   IonToolbar,
-  type RefresherCustomEvent,
   IonSearchbar,
   IonButton,
   actionSheetController,
@@ -36,6 +33,7 @@ import { openLightbox } from '@/utils/lightbox'
 import { useExpensesStore } from '@/stores/expenses'
 import { expenseColor, expensesToReview } from '@/utils/expenses'
 import { documentBlob } from '@/offline/files'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Mes dépenses (et celles de mes caisses) ; saisie hors ligne. */
 const store = useExpensesStore()
@@ -59,9 +57,8 @@ onMounted(async () => {
   void store.refresh().catch(() => undefined)
 })
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh().catch(() => undefined)
-  await event.target.complete()
 }
 
 async function showReceipt(e: Expense): Promise<void> {
@@ -133,9 +130,7 @@ const date = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLocale
     </IonHeader>
 
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
 
       <IonList inset>
         <IonItem v-if="store.toReimburse">

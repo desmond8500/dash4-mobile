@@ -34,6 +34,7 @@ import { useAuthStore } from '@/stores/auth'
 import { pendingCreations } from '@/offline/collection'
 import { hours, taskColor, taskDatesError, taskDatesForm, taskDatesPayload, type TaskDatesForm } from '@/utils/tasks'
 import { cachedFetch, cachedValue } from '@/offline/cache'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Fiche tâche : commencer, terminer, cocher les sous-tâches, noter, photographier — même sans réseau. */
 const props = defineProps<{ id: string }>()
@@ -65,6 +66,12 @@ const actions = computed<Array<{ status: TaskStatus; label: string; color: strin
   }
 })
 const day = computed(() => task.value?.starts_at?.slice(0, 10) ?? '')
+
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  await store.refresh()
+  notes.value = (await cachedFetch(`notes.tasks.${props.id}`, () => api.notes.list('tasks', Number(props.id))).catch(() => null))?.data ?? notes.value
+}
 
 onMounted(async () => {
   await store.load()
@@ -142,6 +149,7 @@ async function onPhoto(event: Event): Promise<void> {
     </IonHeader>
 
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="!task" class="ion-padding ion-text-center">
         <IonText color="medium"><p>Cette tâche n'est pas sur le téléphone.</p></IonText>
       </div>

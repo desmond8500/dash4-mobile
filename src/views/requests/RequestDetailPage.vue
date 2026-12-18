@@ -28,6 +28,7 @@ import { useSyncStore } from '@/stores/sync'
 import { isOverdue } from '@/offline/collection'
 import { telHref } from '@/utils/links'
 import { requesterLabel, statusColor } from '@/utils/requests'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
@@ -52,6 +53,11 @@ async function setStatus(status: ClientRequestStatus, assignToMe = false): Promi
   await toast.present()
 }
 
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  await store.refresh()
+}
+
 onMounted(() => store.load())
 </script>
 
@@ -67,6 +73,7 @@ onMounted(() => store.load())
     </IonHeader>
 
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="!request" class="ion-padding ion-text-center">
         <IonText color="medium"><p>Cette demande n'est pas disponible sur le téléphone.</p></IonText>
       </div>

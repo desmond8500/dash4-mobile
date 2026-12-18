@@ -35,6 +35,7 @@ import { quantitiesChoices, quoteStatusColor } from '@/utils/quotes'
 import { api } from '@/services/api'
 import { useSyncStore } from '@/stores/sync'
 import { keepFile, keptFile } from '@/offline/files'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Devis en lecture sur le téléphone (la rédaction se fait sur le web). */
 const props = defineProps<{ id: string }>()
@@ -105,6 +106,15 @@ async function chooseQuantities(): Promise<void> {
   await sheet.present()
 }
 
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  const result = await store.detail(Number(props.id))
+  quote.value = result.quote
+  offline.value = result.offline
+  error.value = null
+  void invoices.refresh().catch(() => undefined)
+}
+
 onMounted(async () => {
   void invoices.load().then(() => invoices.refresh()).catch(() => undefined)
   try {
@@ -131,6 +141,7 @@ onMounted(async () => {
     </IonHeader>
 
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="loading" class="ion-padding ion-text-center"><IonSpinner /></div>
       <div v-else-if="!quote" class="ion-padding ion-text-center">
         <IonText color="medium">

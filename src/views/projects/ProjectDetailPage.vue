@@ -77,6 +77,7 @@ import { PROJECT_TAB_SLUGS, directCreate, projectActions, projectTabFromSlug, pr
 import { directionsUrl, fileSize, mapUrl, periodLabel, projectStatusColor, roundCoordinate } from '@/utils/projects'
 import { openDocument as openKeptDocument } from '@/offline/files'
 import { cachedFetch } from '@/offline/cache'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const props = defineProps<{ id: string }>()
 const auth = useAuthStore()
@@ -400,6 +401,19 @@ async function addNote(): Promise<void> {
 const sitesStore = useSitesStore()
 const site = computed(() => sitesStore.sites[projectId.value] ?? null)
 
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  await Promise.all([
+    store.refresh(),
+    sitesStore.allowed() ? sitesStore.refresh(projectId.value) : undefined,
+    quotes.refresh(),
+    invoices.refresh(),
+    journals.refresh(),
+    tasks.refresh(),
+    project.value ? loadDocuments() : undefined,
+  ])
+}
+
 onMounted(async () => {
   if (sitesStore.allowed()) void sitesStore.load(projectId.value).then(() => sitesStore.refresh(projectId.value)).catch(() => undefined)
   await store.load()
@@ -433,6 +447,7 @@ onMounted(async () => {
     </IonHeader>
 
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="!project" class="ion-padding ion-text-center">
         <IonText color="medium"><p>Ce projet n'est pas disponible sur le téléphone.</p></IonText>
       </div>

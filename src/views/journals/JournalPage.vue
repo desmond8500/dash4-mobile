@@ -34,6 +34,7 @@ import { useJournalsStore } from '@/stores/journals'
 import { useSyncStore } from '@/stores/sync'
 import { documentBlob } from '@/offline/files'
 import { cachedFetch } from '@/offline/cache'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Rapport d'intervention en lecture. */
 const props = defineProps<{ id: string }>()
@@ -106,6 +107,11 @@ async function actions(): Promise<void> {
   await sheet.present()
 }
 
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  await store.refresh()
+}
+
 onMounted(async () => {
   await store.load()
   if (!journal.value) return
@@ -132,6 +138,7 @@ onMounted(async () => {
       </IonToolbar>
     </IonHeader>
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="!journal" class="ion-padding ion-text-center"><IonText color="medium"><p>Ce rapport n'est pas sur le téléphone.</p></IonText></div>
       <template v-else>
         <div class="ion-padding">

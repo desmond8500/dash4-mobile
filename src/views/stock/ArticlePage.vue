@@ -29,6 +29,7 @@ import { useStockStore } from '@/stores/stock'
 import { useProjectsStore } from '@/stores/projects'
 import { useAuthStore } from '@/stores/auth'
 import { formatQty, stockBadge } from '@/utils/stock'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Fiche article : stock à jour (mouvements en attente compris), entrée / sortie / inventaire hors ligne. */
 const props = defineProps<{ id: string }>()
@@ -52,6 +53,14 @@ const pending = computed(() => (article.value ? store.pendingMovements(article.v
 const badge = computed(() => stockBadge({ quantity: current.value, is_low: !!article.value?.is_low }))
 const canMove = computed(() => !!article.value?.can.move)
 const projectOptions = computed(() => (auth.canAny(['projects.view', 'projects.view.own']) ? projects.active : []))
+
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  const result = await store.detail(Number(props.id))
+  article.value = result.article
+  offline.value = result.offline
+  error.value = null
+}
 
 onMounted(async () => {
   void projects.load()
@@ -103,6 +112,7 @@ async function save(): Promise<void> {
     </IonHeader>
 
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="loading" class="ion-padding ion-text-center"><IonSpinner /></div>
       <div v-else-if="!article" class="ion-padding ion-text-center">
         <IonText color="medium"><p>{{ error ?? "Cet article n'est pas sur le téléphone." }}</p></IonText>

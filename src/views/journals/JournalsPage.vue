@@ -19,12 +19,9 @@ import {
   IonListHeader,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonText,
   IonTitle,
   IonToolbar,
-  type RefresherCustomEvent,
   IonSearchbar,
   IonSegment,
   IonSegmentButton,
@@ -36,6 +33,7 @@ import { filterJournals, groupJournalsByMonth, journalProjectOptions } from '@/u
 import { add, calendarOutline, cloudOfflineOutline, imagesOutline, peopleOutline } from 'ionicons/icons'
 import { useAuthStore } from '@/stores/auth'
 import { useJournalsStore } from '@/stores/journals'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Rapports d'intervention : les miens, ceux en attente d'envoi. */
 const viewMode = useViewMode('journals')
@@ -46,9 +44,8 @@ onMounted(async () => {
   await store.load()
   void store.refresh().catch(() => undefined)
 })
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh().catch(() => undefined)
-  await event.target.complete()
 }
 const date = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) : '')
 
@@ -93,9 +90,7 @@ function clearFilters(): void {
       </IonToolbar>
     </IonHeader>
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
 
       <IonList v-if="store.pending.length" inset>
         <IonListHeader><IonLabel>En attente d'envoi</IonLabel></IonListHeader>

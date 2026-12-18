@@ -25,6 +25,7 @@ import { kv } from '@/offline/db'
 import { plain } from '@/offline/collection'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { openDocument as openKeptDocument } from '@/offline/files'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /**
  * Documentation d'un article du stock (fiche technique, notice, liens, notes) depuis un équipement du chantier,
@@ -41,6 +42,20 @@ const notes = ref<Note[]>([])
 const offline = ref(false)
 const opening = ref<number | null>(null)
 const key = () => `articleDocs.${articleId.value}`
+
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  const [d, l, n] = await Promise.all([
+    api.documents.list('articles', articleId.value),
+    api.links.list('articles', articleId.value),
+    api.notes.list('articles', articleId.value),
+  ])
+  documents.value = d
+  links.value = l
+  notes.value = n
+  offline.value = false
+  await kv.set(key(), plain({ name: name.value, documents: d, links: l, notes: n }))
+}
 
 onMounted(async () => {
   try {
@@ -105,6 +120,7 @@ async function openDocument(doc: Document): Promise<void> {
       </IonToolbar>
     </IonHeader>
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <p v-if="offline" class="offline"><IonNote>Hors ligne : dernière version enregistrée sur le téléphone.</IonNote></p>
 
       <div v-if="documents === null" class="ion-padding ion-text-center"><IonSpinner name="crescent" /></div>

@@ -33,6 +33,7 @@ import { useSyncStore } from '@/stores/sync'
 import { profileChanges } from '@/utils/profile'
 import ProximitySettings from '@/components/ProximitySettings.vue'
 import OfflineSettings from '@/components/OfflineSettings.vue'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const auth = useAuthStore()
 const sync = useSyncStore()
@@ -46,6 +47,11 @@ const pwd = reactive({ current_password: '', password: '', password_confirmation
 const pwdOpen = ref(false)
 const pwdSaving = ref(false)
 const avatar = computed(() => profile.pendingAvatar ?? auth.user?.avatar_url ?? null)
+
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  await profile.refresh()
+}
 
 onMounted(async () => {
   await profile.load()
@@ -147,6 +153,7 @@ async function logout(): Promise<void> {
     </IonHeader>
 
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <IonList v-if="auth.user && !editing" inset>
         <IonItem>
           <IonAvatar slot="start" @click="avatarInput?.click()">

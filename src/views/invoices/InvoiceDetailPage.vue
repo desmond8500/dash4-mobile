@@ -22,6 +22,7 @@ import { formatMoney, type Invoice } from '@dash4/shared'
 import { useInvoicesStore } from '@/stores/invoices'
 import { formatDate } from '@/utils/projects'
 import { invoiceBadge } from '@/utils/invoices'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Facture en lecture sur le téléphone (émission et paiements sur le web). */
 const props = defineProps<{ id: string }>()
@@ -33,6 +34,14 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 const money = (v: number) => formatMoney(v)
 const qty = (v: number) => v.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  const result = await store.detail(Number(props.id))
+  invoice.value = result.invoice
+  offline.value = result.offline
+  error.value = null
+}
 
 onMounted(async () => {
   try {
@@ -59,6 +68,7 @@ onMounted(async () => {
     </IonHeader>
 
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="loading" class="ion-padding ion-text-center"><IonSpinner /></div>
       <div v-else-if="!invoice" class="ion-padding ion-text-center">
         <IonText color="medium">

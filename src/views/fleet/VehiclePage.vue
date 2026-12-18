@@ -31,6 +31,7 @@ import { formatDate } from '@/utils/projects'
 import { mileageError, stateColor } from '@/utils/fleet'
 import { documentBlob } from '@/offline/files'
 import { cachedFetch } from '@/offline/cache'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Fiche d'un véhicule : papiers, entretiens à prévoir, relevé du compteur (hors ligne possible). */
 const props = defineProps<{ id: string }>()
@@ -60,6 +61,14 @@ async function load(): Promise<void> {
     loading.value = false
   }
 }
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  error.value = null
+  await store.refresh()
+  await load()
+  await loadGallery()
+}
+
 onMounted(() => void load().then(loadGallery))
 
 // --- Photos ---------------------------------------------------------------------------------
@@ -124,6 +133,7 @@ async function save(): Promise<void> {
       </IonToolbar>
     </IonHeader>
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="loading" class="ion-padding ion-text-center"><IonSpinner /></div>
       <p v-else-if="error || !vehicle" class="ion-padding"><IonText color="medium">{{ error ?? 'Véhicule indisponible hors ligne.' }}</IonText></p>
       <template v-else>

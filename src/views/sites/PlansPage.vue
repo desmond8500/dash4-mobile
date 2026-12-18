@@ -14,13 +14,10 @@ import {
   IonNote,
   IonPage,
   IonProgressBar,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonText,
   IonTitle,
   IonToolbar,
-  type RefresherCustomEvent,
   toastController,
 } from '@ionic/vue'
 import { businessOutline, cloudDownloadOutline, cloudDoneOutline, mapOutline } from 'ionicons/icons'
@@ -32,6 +29,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useSitesStore } from '@/stores/sites'
 import { useSyncStore } from '@/stores/sync'
 import { groupPlansByProject, isFileFresh, planPlace } from '@/utils/plans'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Tous les plans des chantiers visibles, rangés par projet ; à garder sur le téléphone pour le terrain. */
 const store = useSitesStore()
@@ -77,9 +75,8 @@ onMounted(async () => {
   await refresh()
 })
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await refresh()
-  await event.target.complete()
 }
 
 /** Télécharge les plans (et leurs chantiers) pour les consulter sans réseau. */
@@ -119,7 +116,7 @@ async function keep(list: Plan[]): Promise<void> {
       <IonProgressBar v-else-if="store.plansSyncing" type="indeterminate" />
     </IonHeader>
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh"><IonRefresherContent /></IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="downloading" class="ion-padding-horizontal ion-padding-top">
         <IonNote>Téléchargement {{ downloading.done }} / {{ downloading.total }}…</IonNote>
       </div>

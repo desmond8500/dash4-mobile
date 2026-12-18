@@ -1,5 +1,6 @@
 import { Preferences } from '@capacitor/preferences'
 import { createApiClient, type TokenStorage } from '@dash4/shared'
+import { createTrackedFetch } from './loading'
 
 const TOKEN_KEY = 'dash4.token'
 
@@ -33,5 +34,6 @@ export const API_URL =
 export const api = createApiClient({
   baseUrl: API_URL,
   storage: tokenStorage,
+  fetch: createTrackedFetch(),
   onUnauthorized: () => unauthorizedHandler(),
 })

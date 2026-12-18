@@ -2,7 +2,7 @@
 
 L'application mobile Dash4 sert aux **gestionnaires** comme aux **techniciens**. Chacun voit les rubriques de son type de compte et de son profil ; un technicien ne voit jamais de prix.
 
-<!-- mots-clés : connexion, login, mot de passe, onglets, plus, créer, recherche, thème, notifications, installer, apk, android -->
+<!-- mots-clés : connexion, login, mot de passe, onglets, plus, créer, recherche, thème, notifications, installer, apk, android, actualiser, rafraîchir, tirer, glisser, chargement, lent -->
 
 ## Installer l'application
 
@@ -21,6 +21,17 @@ La session reste ouverte sur le téléphone : l'application s'ouvre même sans r
 - **Plus de rubriques** ouvre les autres (Stock, Factures, Véhicules, Outils pratiques…).
 - Le bouton **Créer** (au centre) propose les créations rapides permises : tâche, demande, rapport, dépense…
 - Des pastilles signalent les éléments en attente (demandes à traiter, messages non lus…).
+
+## Actualiser un écran
+
+Sur une liste ou une fiche, **tirez l'écran vers le bas** puis relâchez : l'application redemande les dernières données au serveur. Une roue tourne pendant l'actualisation.
+
+- **Hors ligne**, rien n'est demandé : un message rappelle que l'écran montre les données gardées sur le téléphone.
+- Si le serveur refuse ou ne répond pas, un message rouge l'indique ; l'écran garde ce qu'il affichait.
+
+## Chargement lent
+
+Quand une réponse du serveur tarde, une **barre animée** apparaît tout en haut de l'écran. Si l'attente se prolonge (réseau lent), un petit message **Chargement des données…** s'affiche en bas. Les deux disparaissent dès que la réponse arrive. Les envois en attente (file hors ligne) ne déclenchent pas cette barre.
 
 ## Accueil et recherche
 

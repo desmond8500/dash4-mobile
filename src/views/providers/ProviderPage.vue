@@ -26,6 +26,7 @@ import { useProximityStore } from '@/stores/proximity'
 import { useSyncStore } from '@/stores/sync'
 import { currentPosition } from '@/services/geo'
 import { directionsUrl, roundCoordinate } from '@/utils/projects'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Fiche fournisseur : coordonnées, position (enregistrable sur place), matériel à acheter. */
 const props = defineProps<{ id: string }>()
@@ -44,6 +45,11 @@ const distance = computed(() =>
     : null,
 )
 const pending = computed(() => sync.pending.some((i) => i.path === `providers/${props.id}` && i.method === 'PATCH'))
+
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  await Promise.all([store.refresh(), proximity.refresh()])
+}
 
 onMounted(async () => {
   await Promise.all([store.load(), proximity.load()])
@@ -109,6 +115,7 @@ async function clearPosition(): Promise<void> {
       </IonToolbar>
     </IonHeader>
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="!provider" class="ion-padding ion-text-center">
         <IonText color="medium"><p>Fournisseur introuvable sur le téléphone.</p></IonText>
       </div>

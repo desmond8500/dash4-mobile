@@ -12,8 +12,6 @@ import {
   IonContent,
   IonHeader,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonTitle,
   IonToolbar,
   IonSearchbar,
@@ -22,7 +20,6 @@ import {
   IonSegment,
   IonSegmentButton,
   IonText,
-  type RefresherCustomEvent,
   toastController,
   useIonRouter,
 } from '@ionic/vue'
@@ -65,6 +62,7 @@ import { notificationRoute } from '@/utils/notifications'
 import type { AppNotification } from '@dash4/shared'
 import { isOnDay, isoDay } from '@/utils/tasks'
 import { vMasonry } from '@/directives/masonry'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 
 const auth = useAuthStore()
@@ -199,9 +197,8 @@ onMounted(() => {
   void dashboard.load().then(() => dashboard.refresh())
 })
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await Promise.all([auth.refresh(), sync.flush(), clients.refresh().catch(() => undefined), projects.refresh().catch(() => undefined), quotes.refresh().catch(() => undefined), stock.refresh().catch(() => undefined), invoices.refresh().catch(() => undefined), fleet.refresh().catch(() => undefined), tools.refresh().catch(() => undefined), tasks.refresh().catch(() => undefined), notifications.refresh(), dashboard.refresh()])
-  await event.target.complete()
 }
 </script>
 
@@ -229,9 +226,7 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
     </IonHeader>
 
     <IonContent class="ion-padding">
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
 
       <!-- Résultats de recherche (données gardées sur le téléphone) -->
       <template v-if="searching">

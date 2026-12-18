@@ -16,8 +16,6 @@ import {
   IonNote,
   IonPage,
   IonProgressBar,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonText,
   IonTitle,
@@ -25,7 +23,6 @@ import {
   actionSheetController,
   alertController,
   toastController,
-  type RefresherCustomEvent,
   IonIcon,
 } from '@ionic/vue'
 import { attachOutline, documentTextOutline, gitNetworkOutline, serverOutline } from 'ionicons/icons'
@@ -39,6 +36,7 @@ import { api } from '@/services/api'
 import { keepFile, keptFile, openDocument } from '@/offline/files'
 import { cachedFetch } from '@/offline/cache'
 import { equipmentMatches, statusColor } from '@/utils/sites'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Chantier d'un projet sur le téléphone : systèmes, équipements et caractéristiques, lisibles sans réseau. */
 const props = defineProps<{ projectId: string }>()
@@ -54,9 +52,8 @@ onMounted(async () => {
   void store.loadPlans(id.value)
 })
 const plans = computed(() => store.plans[id.value] ?? [])
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh(id.value)
-  await event.target.complete()
 }
 
 /**
@@ -225,9 +222,7 @@ async function changeStatus(e: Equipment): Promise<void> {
       </IonToolbar>
     </IonHeader>
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="store.errors[id]" class="ion-padding-horizontal"><IonText color="danger"><p>{{ store.errors[id] }}</p></IonText></div>
       <div v-if="!site" class="ion-padding ion-text-center">
         <IonText color="medium"><p>{{ sync.online ? 'Chargement du chantier…' : "Ce chantier n'est pas encore sur le téléphone : ouvrez-le une fois avec le réseau." }}</p></IonText>

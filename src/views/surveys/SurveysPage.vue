@@ -13,13 +13,10 @@ import {
   IonList,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonText,
   IonTitle,
   IonToolbar,
-  type RefresherCustomEvent,
 } from '@ionic/vue'
 import { add, cloudUploadOutline, documentTextOutline } from 'ionicons/icons'
 import { newSiteSurveyDraft, surveyItemCount } from '@dash4/shared'
@@ -28,6 +25,7 @@ import { useSiteSurveysStore } from '@/stores/siteSurveys'
 import { useSyncStore } from '@/stores/sync'
 import { matchesSearch } from '@/offline/collection'
 import { pendingForSurvey, surveyClientLabel } from '@/utils/siteSurveys'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Visites de chantier : cartes des besoins, consultables et modifiables sans réseau. */
 const router = useRouter()
@@ -48,10 +46,9 @@ onMounted(async () => {
   void store.refresh()
 })
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await sync.flush()
   await store.refresh()
-  await event.target.complete()
 }
 
 async function create(): Promise<void> {
@@ -72,7 +69,7 @@ async function create(): Promise<void> {
       </IonToolbar>
     </IonHeader>
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh"><IonRefresherContent /></IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
       <IonList>
         <IonItem v-for="s in list" :key="s.uuid" button :router-link="`/visites/${s.uuid}`">
           <IonLabel class="ion-text-wrap">

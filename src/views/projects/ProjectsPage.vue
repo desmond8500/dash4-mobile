@@ -17,15 +17,12 @@ import {
   IonList,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonSegment,
   IonSegmentButton,
   IonText,
   IonTitle,
   IonToolbar,
-  type RefresherCustomEvent,
 } from '@ionic/vue'
 import { add, calendarOutline, cloudUploadOutline, personOutline, star } from 'ionicons/icons'
 import { useAuthStore } from '@/stores/auth'
@@ -33,6 +30,7 @@ import { useProjectsStore } from '@/stores/projects'
 import { matchesSearch } from '@/offline/collection'
 import ClientLogo from '@/components/ClientLogo.vue'
 import { projectStatusColor } from '@/utils/projects'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const viewMode = useViewMode('projects')
 const store = useProjectsStore()
@@ -57,9 +55,8 @@ onMounted(async () => {
   void store.refresh()
 })
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh()
-  await event.target.complete()
 }
 </script>
 
@@ -82,9 +79,7 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
     </IonHeader>
 
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
 
       <IonList v-if="store.pendingProjects.length">
         <IonListHeader><IonLabel>En attente d'envoi</IonLabel></IonListHeader>

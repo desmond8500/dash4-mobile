@@ -49,6 +49,7 @@ import { useQuotesStore } from '@/stores/quotes'
 import { useSiteSurveysStore } from '@/stores/siteSurveys'
 import { surveyItemCount } from '@dash4/shared'
 import { TAB_SLUGS, clientTabs, tabFromSlug, type ClientTab } from '@/utils/clientTabs'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const props = defineProps<{ id: string }>()
 const contactsView = useViewMode('contacts')
@@ -114,6 +115,11 @@ const tab = computed<ClientTab>({
   set: (value) => void router.replace({ query: { ...route.query, onglet: value === 'info' ? undefined : TAB_SLUGS[value] } }),
 })
 
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  await Promise.all([store.refresh(), requests.refresh(), projects.refresh(), quotes.refresh(), invoices.refresh(), surveys.refresh()])
+}
+
 onMounted(() => {
   void surveys.load()
   void store.load()
@@ -148,6 +154,7 @@ onMounted(() => {
     </IonHeader>
 
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="!client" class="ion-padding ion-text-center">
         <IonText color="medium"><p>Ce client n'est pas disponible sur le téléphone.</p></IonText>
       </div>

@@ -13,20 +13,18 @@ import {
   IonList,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonSegment,
   IonSegmentButton,
   IonText,
   IonTitle,
   IonToolbar,
-  type RefresherCustomEvent,
 } from '@ionic/vue'
 import { formatMoney } from '@dash4/shared'
 import InvoiceList from '@/components/InvoiceList.vue'
 import { useInvoicesStore } from '@/stores/invoices'
 import { isUnpaid } from '@/utils/invoices'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Factures en lecture : à encaisser, en retard, toutes. */
 const viewMode = useViewMode('invoices')
@@ -43,9 +41,8 @@ const list = computed(() => {
 
 onMounted(() => void store.load().then(() => store.refresh()).catch(() => undefined))
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh().catch(() => undefined)
-  await event.target.complete()
 }
 </script>
 
@@ -67,9 +64,7 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
     </IonHeader>
 
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
 
       <IonList inset>
         <IonItem>

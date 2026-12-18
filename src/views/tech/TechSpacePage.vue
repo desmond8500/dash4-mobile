@@ -16,15 +16,12 @@ import {
   IonListHeader,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonSegment,
   IonSegmentButton,
   IonText,
   IonTitle,
   IonToolbar,
   alertController,
-  type RefresherCustomEvent,
   IonSearchbar,
 } from '@ionic/vue'
 import { add, cloudOfflineOutline, ellipseOutline, keyOutline } from 'ionicons/icons'
@@ -32,6 +29,7 @@ import type { TechAccessRequest } from '@dash4/shared'
 import { useAuthStore } from '@/stores/auth'
 import { useTechSpaceStore } from '@/stores/techSpace'
 import { expiresIn } from '@/utils/techSpace'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Informations temporaires reçues (codes, matériel…) et demandes d'accès. */
 const store = useTechSpaceStore()
@@ -44,9 +42,8 @@ onMounted(async () => {
   await store.load()
   void store.refresh()
 })
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh()
-  await event.target.complete()
 }
 
 const statusColor = (s: string) => (s === 'approved' ? 'success' : s === 'rejected' ? 'danger' : 'warning')
@@ -131,9 +128,7 @@ const shownRequests = computed(() =>
       </IonToolbar>
     </IonHeader>
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="store.error" class="ion-padding-horizontal"><IonText color="danger"><p>{{ store.error }}</p></IonText></div>
 
       <template v-if="segment === 'infos'">

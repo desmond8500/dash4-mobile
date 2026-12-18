@@ -19,6 +19,7 @@ import { api } from '@/services/api'
 import { useSyncStore } from '@/stores/sync'
 import { useTechSpaceStore } from '@/stores/techSpace'
 import { expiresIn } from '@/utils/techSpace'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /**
  * Une information temporaire : texte lisible hors ligne ; les fichiers s'ouvrent avec le réseau
@@ -29,6 +30,11 @@ const store = useTechSpaceStore()
 const sync = useSyncStore()
 const share = computed(() => store.findShare(Number(props.id)) ?? null)
 const opening = ref<number | null>(null)
+
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  await store.refresh()
+}
 
 onMounted(async () => {
   await store.load()
@@ -58,6 +64,7 @@ async function openFile(doc: { id: number; name: string; download_path: string }
       </IonToolbar>
     </IonHeader>
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="!share" class="ion-padding ion-text-center"><IonText color="medium"><p>Cette information a expiré ou n'est plus disponible.</p></IonText></div>
       <template v-else>
         <div class="ion-padding">

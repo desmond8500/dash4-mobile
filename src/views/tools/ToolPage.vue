@@ -32,6 +32,7 @@ import { useProjectsStore } from '@/stores/projects'
 import { formatDate } from '@/utils/projects'
 import { displayedStatus, isoDateIn, toolColor } from '@/utils/tools'
 import { openPhotos } from '@/utils/lightbox'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /**
  * Fiche d'un outil (ouverte aussi en scannant son étiquette QR) : qui l'a, jusqu'à quand ; prêter, enregistrer
@@ -84,6 +85,13 @@ async function load(): Promise<void> {
     loading.value = false
   }
 }
+/** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
+async function refreshPage(): Promise<void> {
+  error.value = null
+  await store.refresh()
+  await load()
+}
+
 onMounted(async () => {
   await store.load()
   await load()
@@ -142,6 +150,7 @@ async function remind(): Promise<void> {
       </IonToolbar>
     </IonHeader>
     <IonContent>
+      <PullToRefresh :refresh="refreshPage" />
       <div v-if="loading" class="ion-padding ion-text-center"><IonSpinner /></div>
       <p v-else-if="error || !tool" class="ion-padding"><IonText color="medium">{{ error ?? 'Outil indisponible hors ligne : ouvrez l’outillage avec le réseau une première fois.' }}</IonText></p>
       <template v-else>

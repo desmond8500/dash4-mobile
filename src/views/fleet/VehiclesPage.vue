@@ -11,28 +11,25 @@ import {
   IonList,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonText,
   IonThumbnail,
   IonIcon,
   IonTitle,
   IonToolbar,
-  type RefresherCustomEvent,
   IonSearchbar,
 } from '@ionic/vue'
 import { carOutline } from 'ionicons/icons'
 import { alertText, formatKm, vehicleSubtitle } from '@dash4/shared'
 import { useFleetStore } from '@/stores/fleet'
 import { stateColor } from '@/utils/fleet'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Véhicules visibles par le compte (tout le parc, ou ceux dont on est le conducteur), consultables hors ligne. */
 const store = useFleetStore()
 onMounted(() => void store.load().then(() => store.refresh()).catch(() => undefined))
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh().catch(() => undefined)
-  await event.target.complete()
 }
 
 const query = ref('')
@@ -51,7 +48,7 @@ const shown = computed(() =>
       <IonToolbar v-if="store.visible.length > 3"><IonSearchbar v-model="query" :debounce="150" placeholder="Nom, immatriculation, conducteur…" aria-label="Rechercher" /></IonToolbar>
     </IonHeader>
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh"><IonRefresherContent /></IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
       <IonList>
         <IonItem v-for="v in shown" :key="v.id" button :router-link="{ name: 'vehicle', params: { id: v.id } }">
           <IonThumbnail slot="start" class="thumb">

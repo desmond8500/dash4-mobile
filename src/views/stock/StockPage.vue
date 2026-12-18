@@ -13,8 +13,6 @@ import {
   IonList,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonSegment,
   IonSelect,
@@ -25,13 +23,13 @@ import {
   IonTitle,
   IonToolbar,
   toastController,
-  type RefresherCustomEvent,
 } from '@ionic/vue'
 import { barcodeOutline, cubeOutline } from 'ionicons/icons'
 import { useStockStore } from '@/stores/stock'
 import { useToolsStore } from '@/stores/tools'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
 import { formatQty, inLocation, locationsOf, scannerSupported, stockBadge } from '@/utils/stock'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Stock : recherche et scan sans réseau, stock bas. */
 const store = useStockStore()
@@ -62,9 +60,8 @@ onMounted(async () => {
   void store.refresh().catch(() => undefined)
 })
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh().catch(() => undefined)
-  await event.target.complete()
 }
 
 async function onCode(code: string): Promise<void> {
@@ -112,9 +109,7 @@ async function onCode(code: string): Promise<void> {
     </IonHeader>
 
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
       <div class="ion-padding-horizontal ion-padding-top"><IonNote>{{ syncedLabel }}</IonNote></div>
 
       <IonList>

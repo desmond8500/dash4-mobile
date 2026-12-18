@@ -8,8 +8,6 @@ import {
   IonHeader,
   IonIcon,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonText,
   IonTitle,
   IonToolbar,
@@ -19,6 +17,7 @@ import { atOutline, checkboxOutline, checkmarkDoneOutline, chatbubblesOutline, n
 import type { AppNotification } from '@dash4/shared'
 import { useNotificationsStore } from '@/stores/notifications'
 import { matchesNotificationFilter, NOTIFICATION_FILTERS, notificationFamily, notificationRoute, type NotificationFilter } from '@/utils/notifications'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Centre de notifications : les 30 dernières (gardées sur le téléphone), filtrées par famille ou par lecture. */
 const store = useNotificationsStore()
@@ -52,9 +51,8 @@ async function markAllRead(): Promise<void> {
   for (const n of store.unread) await store.markRead(n.id)
 }
 
-async function onRefresh(e: CustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh()
-  ;(e.target as HTMLIonRefresherElement).complete()
 }
 </script>
 
@@ -89,9 +87,7 @@ async function onRefresh(e: CustomEvent): Promise<void> {
     </IonHeader>
 
     <IonContent class="ion-padding">
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
 
       <button v-for="n in shown" :key="n.id" type="button" class="notif" :class="[`notif--${notificationFamily(n)}`, { unread: !n.read_at }]" @click="open(n)">
         <span class="notif-icon" aria-hidden="true"><IonIcon :icon="iconOf(n)" /></span>

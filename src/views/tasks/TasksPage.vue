@@ -17,14 +17,11 @@ import {
   IonNote,
   IonPage,
   IonPopover,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonText,
   IonTitle,
   IonToolbar,
   useIonRouter,
-  type RefresherCustomEvent,
 } from '@ionic/vue'
 import {
   add,
@@ -45,6 +42,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useSyncStore } from '@/stores/sync'
 import { useTasksStore } from '@/stores/tasks'
 import { groupTasks, isoDay, taskPill, type TaskSort } from '@/utils/tasks'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /**
  * Tâches groupées par jour (en retard, aujourd'hui, demain, la semaine, plus tard, sans date), en cartes
@@ -85,9 +83,8 @@ onMounted(async () => {
   void store.refresh().catch(() => undefined)
 })
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh().catch(() => undefined)
-  await event.target.complete()
 }
 
 const initials = (name: string) =>
@@ -143,9 +140,7 @@ const initials = (name: string) =>
     </IonPopover>
 
     <IonContent class="tasks-content">
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
 
       <p class="summary">
         {{ openCount }} tâche{{ openCount > 1 ? 's' : '' }} à faire<template v-if="canSeeAll"> · {{ scope === 'mine' ? 'les miennes' : "toute l'équipe" }}</template>

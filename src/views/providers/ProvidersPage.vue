@@ -9,18 +9,16 @@ import {
   IonLabel,
   IonList,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonText,
   IonTitle,
   IonToolbar,
-  type RefresherCustomEvent,
 } from '@ionic/vue'
 import { locationOutline } from 'ionicons/icons'
 import { distanceMeters, formatDistance } from '@dash4/shared'
 import { useProvidersStore } from '@/stores/providers'
 import { useProximityStore } from '@/stores/proximity'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Fournisseurs : coordonnées, position, matériel à acheter. */
 const store = useProvidersStore()
@@ -40,9 +38,8 @@ onMounted(async () => {
   void proximity.refresh().catch(() => undefined)
 })
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await Promise.all([store.refresh(), proximity.refresh()]).catch(() => undefined)
-  await event.target.complete()
 }
 </script>
 
@@ -53,9 +50,7 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
       <IonToolbar><IonSearchbar v-model="search" placeholder="Nom, contact, téléphone, adresse" :debounce="150" /></IonToolbar>
     </IonHeader>
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
       <IonList>
         <IonItem v-for="p in list" :key="p.id" :router-link="{ name: 'provider', params: { id: p.id } }" detail>
           <IonLabel class="ion-text-wrap">

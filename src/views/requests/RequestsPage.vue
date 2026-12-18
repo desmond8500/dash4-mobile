@@ -17,15 +17,12 @@ import {
   IonListHeader,
   IonNote,
   IonPage,
-  IonRefresher,
-  IonRefresherContent,
   IonSearchbar,
   IonSegment,
   IonSegmentButton,
   IonText,
   IonTitle,
   IonToolbar,
-  type RefresherCustomEvent,
 } from '@ionic/vue'
 import { add, alertCircle, arrowUp, callOutline, cloudUploadOutline, personOutline } from 'ionicons/icons'
 import type { ClientRequest } from '@dash4/shared'
@@ -33,6 +30,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useClientRequestsStore } from '@/stores/clientRequests'
 import { isOverdue, matchesSearch } from '@/offline/collection'
 import { requesterLabel, statusColor } from '@/utils/requests'
+import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const viewMode = useViewMode('client_requests')
 const auth = useAuthStore()
@@ -63,9 +61,8 @@ onMounted(async () => {
   void store.refresh()
 })
 
-async function onRefresh(event: RefresherCustomEvent): Promise<void> {
+async function refreshPage(): Promise<void> {
   await store.refresh()
-  await event.target.complete()
 }
 </script>
 
@@ -92,9 +89,7 @@ async function onRefresh(event: RefresherCustomEvent): Promise<void> {
     </IonHeader>
 
     <IonContent>
-      <IonRefresher slot="fixed" @ion-refresh="onRefresh">
-        <IonRefresherContent pulling-text="Tirer pour actualiser" refreshing-spinner="crescent" />
-      </IonRefresher>
+      <PullToRefresh :refresh="refreshPage" />
 
       <IonList v-if="segment === 'open' && store.pending.length">
         <IonListHeader>
