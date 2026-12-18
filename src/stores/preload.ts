@@ -2,10 +2,11 @@ import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { Network } from '@capacitor/network'
-import { ApiError, type Document, type SiteProject } from '@dash4/shared'
+import { ApiError, type CommentableType, type ContactableType, type Document, type Link, type Note, type RecordPracticalTool, type Site, type SiteProject } from '@dash4/shared'
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { cachedFetch, isNetworkError } from '@/offline/cache'
+import { plain } from '@/offline/collection'
 import {
   DEFAULT_OFFLINE_SETTINGS,
   clearFiles,
@@ -16,7 +17,7 @@ import {
   saveOfflineSettings,
   type OfflineSettings,
 } from '@/offline/files'
-import { changedItems, warmImages } from '@/utils/preload'
+import { DAY_MS, changedItems, paceFor, seenAt, staleItems, uniqueIds, warmImages } from '@/utils/preload'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
 import { useDashboardStore } from './dashboard'
@@ -40,6 +41,7 @@ import { usePurchasesStore } from './purchases'
 import { useProximityStore } from './proximity'
 import { usePlanIconsStore } from './planIcons'
 import { useProfileStore } from './profile'
+import { useCommentsStore } from './comments'
 import { SITE_PERMISSIONS, useSitesStore } from './sites'
 
 const SEEN_KEY = 'preload.seen'
@@ -50,14 +52,21 @@ const AUTO_EVERY_MS = 30 * 60_000
 interface Step {
   label: string
   run: () => Promise<void>
+  /** Appels à l'API faits par l'étape (pour la pause qui suit) ; 1 par défaut. */
+  calls?: number
 }
+
+/** Délai avant de recharger ce qui n'a pas de date de modification : une journée, une heure avec « Tout télécharger ». */
+const FORCED_MAX_AGE_MS = 60 * 60_000
 
 /**
  * Préchargement hors ligne : tout ce que le compte a le droit de voir est copié sur le téléphone,
  * pas seulement ce qui a été ouvert.
  *  1. les listes de tous les modules (toujours, dès que le réseau est là) ;
- *  2. les fiches (devis, factures, véhicules, outils, articles, chantiers, plans, notes, documents,
- *     conversations), seulement celles qui ont changé depuis la dernière fois ;
+ *  2. les fiches (devis, factures, véhicules, outils, articles, achats, chantiers, plans, notes, documents,
+ *     conversations), seulement celles qui ont changé depuis la dernière fois ; les données sans date de
+ *     modification (commentaires, contacts liés, documentation des articles, outils pratiques, documents des
+ *     systèmes) sont rechargées au plus une fois par jour (une fois par heure avec « Tout télécharger ») ;
  *  3. les fichiers : documents joints (dans la limite de place) et photos des fiches.
  * Les étapes 2 et 3 attendent le Wi-Fi si le réglage le demande.
  */
@@ -142,21 +151,42 @@ export const usePreloadStore = defineStore('preload', () => {
         await cachedFetch('siteProjects.list', () => api.sites.projects()).then(async (r) => r.data && (await kv.set('siteProjects', r.data)))
       } })
     }
+    // Liens des outils pratiques (même clés que l'écran d'un outil)
+    steps.push({ label: 'Outils pratiques', run: async () => {
+      for (const tool of await api.practicalTools.list()) await kv.set(`practicalTools.links.${tool.slug}`, plain(tool.links ?? []))
+    } })
     return steps
   }
 
   /** Fiches qui ont changé depuis le dernier préchargement. */
-  async function detailSteps(seen: Record<string, string | null>): Promise<Step[]> {
+  async function detailSteps(seen: Record<string, string | null>, force: boolean): Promise<Step[]> {
     const steps: Step[] = []
     const mark = (key: string, updatedAt: string | null) => (seen[key] = updatedAt)
-    const each = <T extends { id: number; updated_at?: string | null }>(prefix: string, label: string, items: T[], run: (item: T) => Promise<unknown>) => {
+    const each = <T extends { id: number; updated_at?: string | null }>(prefix: string, label: string, items: T[], run: (item: T) => Promise<unknown>, calls = 1) => {
       for (const item of changedItems(seen, prefix, items)) {
-        steps.push({ label, run: async () => {
+        steps.push({ label, calls, run: async () => {
           await run(item)
           mark(`${prefix}.${item.id}`, item.updated_at ?? null)
         } })
       }
     }
+    /** Pour ce qui n'a pas de date de modification : rechargé quand le dernier passage est trop ancien. */
+    const maxAge = force ? FORCED_MAX_AGE_MS : DAY_MS
+    const eachStale = <T extends { id: number }>(prefix: string, label: string, items: T[], run: (item: T) => Promise<unknown>, calls = 1) => {
+      for (const item of staleItems(seen, prefix, items, maxAge)) {
+        steps.push({ label, calls, run: async () => {
+          await run(item)
+          mark(`${prefix}.${item.id}`, seenAt())
+        } })
+      }
+    }
+    const comments = useCommentsStore()
+    const commentsOf = <T extends { id: number }>(type: CommentableType, label: string, items: T[]) =>
+      eachStale(`comments-${type}`, `Commentaires — ${label}`, items, (item) => comments.refresh(type, item.id), 2)
+    const contactsOf = <T extends { id: number }>(type: ContactableType, items: T[]) =>
+      eachStale(`contacts-${type}`, 'Contacts liés', items, async (item) => {
+        await kv.set(`recordContacts.${type}.${item.id}`, plain(await api.recordContacts.list(type, item.id)))
+      })
     const quotes = useQuotesStore()
     if (quotes.allowed()) each('quote', 'Devis', quotes.items, (q) => quotes.detail(q.id))
     const invoices = useInvoicesStore()
@@ -170,24 +200,76 @@ export const usePreloadStore = defineStore('preload', () => {
     if (tools.allowed()) each('tool', 'Outillage', tools.items, (t) => tools.detail(t.id))
     const purchases = usePurchasesStore()
     if (purchases.allowed()) {
-      // Achats en cours seulement (à recevoir, brouillons) : les anciens restent consultables une fois ouverts
-      const current = purchases.visible.filter((p) => ['draft', 'price_request', 'ordered', 'partially_received'].includes(p.status.value))
-      each('purchase', 'Achats', current, (p) => purchases.detail(p.id))
+      // Tous les achats, anciens compris
+      each('purchase', 'Achats', purchases.items, (p) => purchases.detail(p.id))
+      each('purchase-docs', 'Documents des achats', purchases.items, (p) => cachedFetch(`documents.purchases.${p.id}`, () => api.documents.list('purchases', p.id)))
+      commentsOf('purchases', 'achats', purchases.items)
     }
+    if (quotes.allowed()) contactsOf('quotes', quotes.items)
     const stock = useStockStore()
     if (stock.allowed()) each('article', 'Articles', stock.items, (a) => stock.detail(a.id))
     const projects = useProjectsStore()
-    if (projects.allowed()) each('project-docs', 'Documents des projets', projects.items, (p) => cachedFetch(`documents.projects.${p.id}`, () => api.documents.list('projects', p.id)))
+    if (projects.allowed()) {
+      each('project-docs', 'Documents des projets', projects.items, (p) => cachedFetch(`documents.projects.${p.id}`, () => api.documents.list('projects', p.id)))
+      contactsOf('projects', projects.items)
+      commentsOf('projects', 'projets', projects.items)
+    }
     const journals = useJournalsStore()
-    if (journals.allowed()) each('journal-docs', 'Documents des rapports', journals.items, (j) => cachedFetch(`documents.journals.${j.id}`, () => api.documents.list('journals', j.id)))
+    if (journals.allowed()) {
+      each('journal-docs', 'Documents des rapports', journals.items, (j) => cachedFetch(`documents.journals.${j.id}`, () => api.documents.list('journals', j.id)))
+      commentsOf('journals', 'rapports', journals.items)
+    }
     const tasks = useTasksStore()
-    if (tasks.allowed()) each('task-notes', 'Notes des tâches', tasks.open, (t) => cachedFetch(`notes.tasks.${t.id}`, () => api.notes.list('tasks', t.id)))
+    if (tasks.allowed()) {
+      // Toutes les tâches, terminées comprises
+      each('task-notes', 'Notes des tâches', tasks.items, (t) => cachedFetch(`notes.tasks.${t.id}`, () => api.notes.list('tasks', t.id)))
+      commentsOf('tasks', 'tâches', tasks.items)
+    }
+    const requests = useClientRequestsStore()
+    if (requests.allowed()) commentsOf('client-requests', 'demandes', requests.items)
+
+    // Documentation des articles (fiches techniques, liens, notes) : tout le stock pour un gestionnaire,
+    // les articles posés sur les chantiers pour un technicien
+    const articleNames = new Map<number, string>()
+    if (stock.allowed()) for (const a of stock.items) articleNames.set(a.id, a.designation)
     if (auth.canAny(SITE_PERMISSIONS)) {
       const sites = useSitesStore()
       const siteProjects = (await kv.get<SiteProject[]>('siteProjects')) ?? []
       each('site', 'Chantiers', siteProjects, (p) => sites.refresh(p.id))
       await sites.loadAllPlans()
       each('plan-file', 'Fichiers des plans', sites.allPlans, (p) => sites.planFile(p))
+      // Documents des systèmes installés et du catalogue, depuis la copie des chantiers
+      const installed: Array<{ id: number }> = []
+      const catalog = new Map<number, { id: number }>()
+      for (const project of siteProjects) {
+        const site = await kv.get<Site>(`sites.${project.id}`)
+        for (const system of site?.systems ?? []) {
+          if (system.documents_count !== 0) installed.push({ id: system.id })
+          if (system.system && system.system.documents_count !== 0) catalog.set(system.system.id, { id: system.system.id })
+          for (const e of system.equipment ?? []) if (e.article_id && !articleNames.has(e.article_id)) articleNames.set(e.article_id, e.article?.designation ?? e.name)
+        }
+      }
+      eachStale('installed-system-docs', 'Documents des systèmes', installed, (s) => cachedFetch(`documents.installed-systems.${s.id}`, () => api.documents.list('installed-systems', s.id)))
+      eachStale('system-docs', 'Documents des systèmes', [...catalog.values()], (s) => cachedFetch(`documents.systems.${s.id}`, () => api.documents.list('systems', s.id)))
+    }
+    eachStale('article-docs', 'Documentation des articles', uniqueIds([...articleNames.keys()]).map((id) => ({ id })), async ({ id }) => {
+      const [documents, links, notes] = await Promise.all([api.documents.list('articles', id), api.links.list('articles', id), api.notes.list('articles', id)])
+      await kv.set(`articleDocs.${id}`, plain({ name: articleNames.get(id) ?? 'Article', documents, links, notes } satisfies { name: string; documents: Document[]; links: Link[]; notes: Note[] }))
+    }, 3)
+    // Outils pratiques des articles (ceux de l'article, de sa marque et de son fournisseur, sans doublon)
+    if (stock.allowed()) {
+      const byRecord = new Map<string, Promise<RecordPracticalTool[]>>()
+      const toolsOf = (type: 'articles' | 'brands' | 'providers', id: number | null | undefined) => {
+        if (!id) return Promise.resolve([] as RecordPracticalTool[])
+        const k = `${type}.${id}`
+        if (!byRecord.has(k)) byRecord.set(k, api.practicalTools.forRecord(type, id).catch(() => [] as RecordPracticalTool[]))
+        return byRecord.get(k)!
+      }
+      eachStale('article-tools', 'Outils pratiques des articles', stock.items, async (a) => {
+        const lists = await Promise.all([toolsOf('articles', a.id), toolsOf('brands', a.brand_id), toolsOf('providers', a.provider_id)])
+        const tools = lists.flat().filter((t, i, all) => all.findIndex((x) => x.tool === t.tool) === i)
+        await kv.set(`practicalTools.article.${a.id}`, plain(tools))
+      })
     }
     const messaging = useMessagingStore()
     each(
@@ -212,6 +294,18 @@ export const usePreloadStore = defineStore('preload', () => {
     if (journals.allowed()) await lists('journals', journals.items.map((j) => j.id))
     const fleet = useFleetStore()
     if (fleet.allowed()) await lists('vehicles', fleet.items.map((v) => v.id))
+    const purchases = usePurchasesStore()
+    if (purchases.allowed()) await lists('purchases', purchases.items.map((p) => p.id))
+    // Documents des systèmes des chantiers
+    if (auth.canAny(SITE_PERMISSIONS)) {
+      for (const project of (await kv.get<SiteProject[]>('siteProjects')) ?? []) {
+        const site = await kv.get<Site>(`sites.${project.id}`)
+        await lists('installed-systems', (site?.systems ?? []).map((s) => s.id))
+        await lists('systems', uniqueIds((site?.systems ?? []).map((s) => s.system?.id)))
+      }
+    }
+    // Fiches techniques des articles
+    for (const key of await kv.keys('articleDocs.')) docs.push(...((await kv.get<{ documents: Document[] }>(key))?.documents ?? []))
     // Les plus récents d'abord : ce sont eux qui restent si la place manque
     docs.sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
     for (const doc of docs) steps.push({ label: 'Documents', run: () => prefetchDocument(doc) })
@@ -237,7 +331,7 @@ export const usePreloadStore = defineStore('preload', () => {
     const seen = (await kv.get<Record<string, string | null>>(SEEN_KEY)) ?? {}
     const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
     // `pace` : pause entre deux appels, pour rester sous la limite de l'API (120 par minute) et laisser la main à l'utilisateur
-    const runAll = async (steps: Step[], pace = 0) => {
+    const runAll = async (steps: Step[], pace: number | 'calls' = 0) => {
       let done = 0
       for (const step of steps) {
         if (!sync.online || networkErrors >= 3) throw new Error('Réseau perdu : le préchargement reprendra plus tard.')
@@ -248,7 +342,8 @@ export const usePreloadStore = defineStore('preload', () => {
           if (isNetworkError(e)) networkErrors++
           if (e instanceof ApiError && e.status === 429) await wait(30_000)
         }
-        if (pace) await wait(pace)
+        const pause = pace === 'calls' ? paceFor(step.calls ?? 1) : pace
+        if (pause) await wait(pause)
         done++
         if (done % 20 === 0) await kv.set(SEEN_KEY, { ...seen })
       }
@@ -256,7 +351,7 @@ export const usePreloadStore = defineStore('preload', () => {
     try {
       await runAll(listSteps())
       if (force || !settings.value.wifiOnly || (await onWifi())) {
-        await runAll(await detailSteps(seen), 700)
+        await runAll(await detailSteps(seen, force), 'calls')
         await kv.set(SEEN_KEY, { ...seen })
         if (settings.value.keepFiles) await runAll(await fileSteps(), 400)
       } else {

@@ -75,8 +75,9 @@ async function clear(): Promise<void> {
     </IonItem>
     <IonItem lines="none">
       <IonNote class="ion-text-wrap">
-        Copie sur le téléphone de tout ce que votre compte peut voir (listes, fiches, chantiers, plans, notes, conversations, documents
-        dans la limite de place), pour travailler sans réseau. Ce que vous faites hors ligne part au retour du réseau. Tout est effacé à
+        Copie sur le téléphone de tout ce que votre compte peut voir (listes, fiches, achats, chantiers, plans, notes, commentaires,
+        contacts, fiches techniques des articles, conversations, documents dans la limite de place), pour travailler sans réseau. Le
+        premier téléchargement complet peut être long : laissez l'application ouverte, de préférence en Wi-Fi. Ce que vous faites hors ligne part au retour du réseau. Tout est effacé à
         la déconnexion.
       </IonNote>
     </IonItem>

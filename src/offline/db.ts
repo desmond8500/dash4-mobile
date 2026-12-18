@@ -53,6 +53,11 @@ export const kv = {
   async delete(key: string): Promise<void> {
     await run('kv', 'readwrite', (s) => s.delete(key))
   },
+  /** Clés qui commencent par `prefix`. */
+  async keys(prefix: string): Promise<string[]> {
+    const range = IDBKeyRange.bound(prefix, `${prefix}\uffff`)
+    return (await run<IDBValidKey[]>('kv', 'readonly', (s) => s.getAllKeys(range))).map(String)
+  },
 }
 
 export const indexedDbOutboxStore: OutboxStore = {
