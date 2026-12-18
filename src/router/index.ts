@@ -204,6 +204,25 @@ export const router = createRouter({
           meta: { accountTypes: ['manager'], permissions: ['stock.view', 'purchases.view', 'purchases.view.own'] },
         },
         {
+          path: 'achats',
+          name: 'purchases',
+          component: () => import('@/views/purchases/PurchasesPage.vue'),
+          meta: { accountTypes: ['manager'], permissions: ['purchases.view', 'purchases.view.own'] },
+        },
+        {
+          path: 'achats/nouveau',
+          name: 'purchase-new',
+          component: () => import('@/views/purchases/PurchaseFormPage.vue'),
+          meta: { accountTypes: ['manager'], permissions: ['purchases.create'] },
+        },
+        {
+          path: 'achats/:id(\\d+)',
+          name: 'purchase',
+          component: () => import('@/views/purchases/PurchasePage.vue'),
+          props: true,
+          meta: { accountTypes: ['manager'], permissions: ['purchases.view', 'purchases.view.own'] },
+        },
+        {
           path: 'stock/:id(\\d+)',
           name: 'stock-article',
           component: () => import('@/views/stock/ArticlePage.vue'),

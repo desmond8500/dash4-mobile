@@ -36,6 +36,7 @@ import { useSiteSurveysStore } from './siteSurveys'
 import { useTechSpaceStore } from './techSpace'
 import { useMessagingStore } from './messaging'
 import { useProvidersStore } from './providers'
+import { usePurchasesStore } from './purchases'
 import { useProximityStore } from './proximity'
 import { usePlanIconsStore } from './planIcons'
 import { useProfileStore } from './profile'
@@ -132,6 +133,7 @@ export const usePreloadStore = defineStore('preload', () => {
       ['Relevés de site', useSiteSurveysStore()],
       ['Espace technique', useTechSpaceStore()],
       ['Fournisseurs', useProvidersStore()],
+      ['Achats', usePurchasesStore()],
     ]
     for (const [label, store] of modules) if (store.allowed()) steps.push({ label, run: async () => void (await store.refresh()) })
     if (auth.canAny(SITE_PERMISSIONS)) {
@@ -166,6 +168,12 @@ export const usePreloadStore = defineStore('preload', () => {
     }
     const tools = useToolsStore()
     if (tools.allowed()) each('tool', 'Outillage', tools.items, (t) => tools.detail(t.id))
+    const purchases = usePurchasesStore()
+    if (purchases.allowed()) {
+      // Achats en cours seulement (à recevoir, brouillons) : les anciens restent consultables une fois ouverts
+      const current = purchases.visible.filter((p) => ['draft', 'price_request', 'ordered', 'partially_received'].includes(p.status.value))
+      each('purchase', 'Achats', current, (p) => purchases.detail(p.id))
+    }
     const stock = useStockStore()
     if (stock.allowed()) each('article', 'Articles', stock.items, (a) => stock.detail(a.id))
     const projects = useProjectsStore()

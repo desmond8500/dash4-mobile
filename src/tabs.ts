@@ -1,4 +1,4 @@
-import { libraryOutline, storefrontOutline, gitNetworkOutline, calculatorOutline, mapOutline, keyOutline, bookOutline, checkboxOutline, briefcaseOutline, businessOutline, carOutline, chatbubblesOutline, cubeOutline, documentTextOutline, homeOutline, walletOutline, personCircleOutline, chatbubbleEllipsesOutline } from 'ionicons/icons'
+import { cartOutline, libraryOutline, storefrontOutline, gitNetworkOutline, calculatorOutline, mapOutline, keyOutline, bookOutline, checkboxOutline, briefcaseOutline, businessOutline, carOutline, chatbubblesOutline, cubeOutline, documentTextOutline, homeOutline, walletOutline, personCircleOutline, chatbubbleEllipsesOutline } from 'ionicons/icons'
 
 /**
  * Onglets du bas de l'écran, selon le type de compte et les permissions.
@@ -83,6 +83,13 @@ export const TABS: TabEntry[] = [
     icon: cubeOutline,
     accountTypes: ['manager'],
     permissions: ['stock.view'],
+  },
+  {
+    name: 'purchases',
+    label: 'Achats',
+    icon: cartOutline,
+    accountTypes: ['manager'],
+    permissions: ['purchases.view', 'purchases.view.own'],
   },
   {
     name: 'providers',
