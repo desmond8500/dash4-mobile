@@ -8,7 +8,9 @@ GlobalWorkerOptions.workerSrc = workerUrl
  * dessus comme sur un plan en image. Rendu à 1800 px de large au plus, pour zoomer sans flou.
  */
 export async function pdfPageImage(data: ArrayBuffer, pageNumber = 1, maxWidth = 1800): Promise<{ url: string; pages: number; width: number; height: number }> {
-  const pdf = await getDocument({ data: new Uint8Array(data) }).promise
+  // PDF.js ≥ 6.2.108 : corrige l'exécution de JavaScript à l'ouverture d'un PDF piégé (GHSA-hq66-cqwq-w95j)
+  const task = getDocument({ data: new Uint8Array(data) })
+  const pdf = await task.promise
   try {
     const page = await pdf.getPage(Math.min(Math.max(pageNumber, 1), pdf.numPages))
     const base = page.getViewport({ scale: 1 })
@@ -21,6 +23,6 @@ export async function pdfPageImage(data: ArrayBuffer, pageNumber = 1, maxWidth =
     const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Rendu du plan impossible.'))), 'image/png'))
     return { url: URL.createObjectURL(blob), pages: pdf.numPages, width: canvas.width, height: canvas.height }
   } finally {
-    void pdf.destroy()
+    void task.destroy()
   }
 }
