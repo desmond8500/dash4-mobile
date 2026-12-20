@@ -296,12 +296,14 @@ export const usePreloadStore = defineStore('preload', () => {
     if (fleet.allowed()) await lists('vehicles', fleet.items.map((v) => v.id))
     const purchases = usePurchasesStore()
     if (purchases.allowed()) await lists('purchases', purchases.items.map((p) => p.id))
-    // Documents des systèmes des chantiers
+    // Documents des systèmes des chantiers (et photos des articles de leurs équipements)
+    const siteImages: Array<string | null | undefined> = []
     if (auth.canAny(SITE_PERMISSIONS)) {
       for (const project of (await kv.get<SiteProject[]>('siteProjects')) ?? []) {
         const site = await kv.get<Site>(`sites.${project.id}`)
         await lists('installed-systems', (site?.systems ?? []).map((s) => s.id))
         await lists('systems', uniqueIds((site?.systems ?? []).map((s) => s.system?.id)))
+        siteImages.push(...(site?.systems ?? []).flatMap((s) => (s.equipment ?? []).map((e) => e.article?.image_url)))
       }
     }
     // Fiches techniques des articles
@@ -314,7 +316,8 @@ export const usePreloadStore = defineStore('preload', () => {
       ...projects.items.map((p) => p.photo_url),
       ...fleet.items.map((v) => v.photo_url),
       ...(useStockStore().allowed() ? useStockStore().items.map((a) => a.image_url) : []),
-    ].filter((u): u is string => !!u)
+      ...siteImages,
+    ].filter((u, i, all): u is string => !!u && all.indexOf(u) === i)
     if (images.length) steps.push({ label: 'Photos', run: () => warmImages(images) })
     return steps
   }

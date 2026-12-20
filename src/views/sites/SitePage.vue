@@ -18,6 +18,7 @@ import {
   IonProgressBar,
   IonSearchbar,
   IonText,
+  IonThumbnail,
   IonTitle,
   IonToolbar,
   actionSheetController,
@@ -26,7 +27,7 @@ import {
   IonIcon,
 } from '@ionic/vue'
 import { attachOutline, documentTextOutline, gitNetworkOutline, serverOutline } from 'ionicons/icons'
-import { EQUIPMENT_STATUSES, equipmentTotals, equipmentTree, placeLabel } from '@dash4/shared'
+import { EQUIPMENT_STATUSES, equipmentTotals, equipmentTree, imagePaddingStyle, placeLabel } from '@dash4/shared'
 import type { Equipment, InstalledSystem } from '@dash4/shared'
 import { useSitesStore } from '@/stores/sites'
 import { useAuthStore } from '@/stores/auth'
@@ -45,6 +46,8 @@ const sync = useSyncStore()
 const id = computed(() => Number(props.projectId))
 const site = computed(() => store.sites[id.value] ?? null)
 const search = ref('')
+/** Photos d'articles qui ne se chargent pas (hors ligne, pas encore en cache) : la vignette est masquée. */
+const brokenImages = ref(new Set<string>())
 
 onMounted(async () => {
   await store.load(id.value)
@@ -271,6 +274,9 @@ async function changeStatus(e: Equipment): Promise<void> {
                     :detail="false"
                     @click="site.can.manage && e.id > 0 && edit(e)"
                   >
+                    <IonThumbnail v-if="e.article?.image_url && !brokenImages.has(e.article.image_url)" slot="start" class="article-thumb">
+                      <img :src="e.article.image_url" :style="imagePaddingStyle(e.article.image_padding)" :alt="e.article.designation" loading="lazy" @error="brokenImages.add(e.article.image_url)" />
+                    </IonThumbnail>
                     <IonLabel class="ion-text-wrap">
                       <h3>{{ e.quantity > 1 ? `${e.quantity} × ` : '' }}{{ e.name }}</h3>
                       <p>{{ [e.type, e.model, e.serial_number ? `N° ${e.serial_number}` : null].filter(Boolean).join(' · ') }}</p>
@@ -316,6 +322,16 @@ async function changeStatus(e: Equipment): Promise<void> {
 </template>
 
 <style scoped>
+.article-thumb {
+  --size: 3rem;
+  --border-radius: 6px;
+  background: #fff;
+}
+
+.article-thumb img {
+  object-fit: contain;
+}
+
 .summary {
   display: flex;
   flex-direction: column;

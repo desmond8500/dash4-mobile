@@ -2,7 +2,7 @@
 
 Onglet **Plans** et fiche **Chantier** d'un projet. Tout est lisible sans réseau.
 
-<!-- mots-clés : chantier, plan, équipement, caméra, numéro de série, adresse ip, baie, rack, synoptique, scanner, avancement, système, calque, légende -->
+<!-- mots-clés : chantier, plan, équipement, caméra, numéro de série, adresse ip, baie, rack, synoptique, scanner, avancement, système, calque, légende, photo article -->
 
 ## Plans
 
@@ -12,7 +12,7 @@ Onglet **Plans** et fiche **Chantier** d'un projet. Tout est lisible sans résea
 
 ## Fiche chantier
 
-Systèmes installés et leurs équipements, avec caractéristiques.
+Systèmes installés et leurs équipements, avec caractéristiques et la **photo de l'article** du stock lié (gardée sur le téléphone par le préchargement, pour la voir hors ligne).
 
 - Recherche par équipement, adresse IP, n° de série.
 - **Documents du système** (ceux du chantier et ceux du catalogue), **Synoptique (PDF)** des bâtiments, **Schéma PDF** des baies.
