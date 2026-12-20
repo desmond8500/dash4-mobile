@@ -74,3 +74,8 @@ export function locationsOf(articles: Array<Pick<Article, 'storage_location_id' 
 export function inLocation(article: Pick<Article, 'location'>, path: string | null): boolean {
   return path === null || article.location === path || !!article.location?.startsWith(path + PATH_SEPARATOR)
 }
+
+/** Modification en attente qui ne touche que la marge de la photo de cet article (remplacée par la nouvelle valeur). */
+export function isPendingImagePadding(item: { method: string; path: string; payload: Record<string, unknown>; lastError?: string | null }, articleId: number): boolean {
+  return item.method === 'PATCH' && item.path === `articles/${articleId}` && !item.lastError && Object.keys(item.payload).every((k) => k === 'image_padding')
+}

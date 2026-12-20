@@ -1,12 +1,12 @@
 # Stock, achats, fournisseurs et matériel
 
-<!-- mots-clés : achat, commande, bon de commande, brouillon, réception, réceptionner, facture fournisseur, photo, paiement fournisseur, demande de prix, article, code-barres, scanner, entrée, sortie, inventaire, fournisseur, itinéraire, outil, prêt, retour, étiquette, qr, véhicule, kilométrage, compteur, papiers, entretien -->
+<!-- mots-clés : marge, padding, photo article, achat, commande, bon de commande, brouillon, réception, réceptionner, facture fournisseur, photo, paiement fournisseur, demande de prix, article, code-barres, scanner, entrée, sortie, inventaire, fournisseur, itinéraire, outil, prêt, retour, étiquette, qr, véhicule, kilométrage, compteur, papiers, entretien -->
 
 ## Stock (gestionnaires)
 
 - Recherche par nom, référence, code-barres, marque ; filtre **Stock bas** ; par emplacement.
 - **Scanner** un code-barres pour ouvrir l'article.
-- Fiche article : **Mouvement** (**Entrée**, **Sortie**, **Inventaire** avec la quantité comptée), motif et projet ; derniers mouvements ; modification de la référence, du code-barres, de l'emplacement…
+- Fiche article : **Marge autour de la photo** (curseur de 0 à 30 %, pour les photos détourées au ras du produit ; appliquée aussi aux listes, au web et aux PDF, même sans réseau) ; **Mouvement** (**Entrée**, **Sortie**, **Inventaire** avec la quantité comptée), motif et projet ; derniers mouvements ; modification de la référence, du code-barres, de l'emplacement…
 
 ## Achats (gestionnaires)
 

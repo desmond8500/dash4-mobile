@@ -25,6 +25,7 @@ import {
   toastController,
 } from '@ionic/vue'
 import { barcodeOutline, cubeOutline } from 'ionicons/icons'
+import { imagePaddingStyle } from '@dash4/shared'
 import { useStockStore } from '@/stores/stock'
 import { useToolsStore } from '@/stores/tools'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
@@ -115,7 +116,7 @@ async function onCode(code: string): Promise<void> {
       <IonList>
         <IonItem v-for="a in list" :key="a.id" :router-link="{ name: 'stock-article', params: { id: a.id } }" detail>
           <IonThumbnail slot="start">
-            <img v-if="a.image_url" :src="a.image_url" alt="" />
+            <img v-if="a.image_url" :src="a.image_url" :style="imagePaddingStyle(a.image_padding)" alt="" />
             <IonIcon v-else :icon="cubeOutline" class="placeholder" />
           </IonThumbnail>
           <IonLabel class="ion-text-wrap">

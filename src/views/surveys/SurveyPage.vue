@@ -81,7 +81,7 @@ const node = computed(() => (selected.value && selected.value !== ROOT ? survey.
 const children = computed(() => (node.value ? survey.value!.nodes.filter((n) => n.parent_id === node.value!.id).length : 0))
 const waiting = computed(() => (survey.value ? pendingForSurvey(sync.pending, survey.value.uuid).length > 0 : false))
 const articleOptions = computed<SearchOption[]>(() =>
-  stock.active.map((a) => ({ value: a.id, label: a.designation, detail: [a.reference, a.brand?.name].filter(Boolean).join(' · ') || null, image: a.image_url ?? null })),
+  stock.active.map((a) => ({ value: a.id, label: a.designation, detail: [a.reference, a.brand?.name].filter(Boolean).join(' · ') || null, image: a.image_url ?? null, imagePadding: a.image_padding })),
 )
 const clientOptions = computed<SearchOption[]>(() => clients.sortedClients.map((c) => ({ value: c.id, label: c.name })))
 

@@ -1,10 +1,10 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { ApiError, type Article, type StockMovementPayload } from '@dash4/shared'
+import { ApiError, clampImagePadding, type Article, type StockMovementPayload } from '@dash4/shared'
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { matchesSearch, mergeChanges, pendingCreations, plain } from '@/offline/collection'
-import { findByCode, projectedQuantity } from '@/utils/stock'
+import { findByCode, isPendingImagePadding, projectedQuantity } from '@/utils/stock'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
 
@@ -91,6 +91,33 @@ export const useStockStore = defineStore('stock', () => {
     })
   }
 
+  /**
+   * Marge autour de la photo (0 à 30 %), même sans réseau : appliquée tout de suite sur le téléphone,
+   * envoyée par la file d'attente (la dernière valeur remplace les précédentes pas encore envoyées).
+   */
+  async function setImagePadding(article: Article, value: number): Promise<void> {
+    const padding = clampImagePadding(value)
+    for (const old of sync.pending) {
+      if (isPendingImagePadding(old, article.id)) {
+        await sync.discard(old.id)
+      }
+    }
+    await sync.enqueue({
+      type: 'article_image_padding',
+      label: `Marge de la photo de ${article.designation} : ${padding} %`,
+      method: 'PATCH',
+      path: `articles/${article.id}`,
+      payload: { image_padding: padding },
+    })
+    const item = find(article.id)
+    if (item) {
+      item.image_padding = padding
+      await kv.set(ITEMS_KEY, plain(items.value))
+    }
+    const detailCopy = await kv.get<Article>(detailKey(article.id))
+    if (detailCopy) await kv.set(detailKey(article.id), { ...detailCopy, image_padding: padding })
+  }
+
   function reset(): void {
     items.value = []
     syncedAt.value = null
@@ -100,5 +127,5 @@ export const useStockStore = defineStore('stock', () => {
   sync.onFlushed(() => void refresh().catch(() => undefined))
   onWipe(reset)
 
-  return { items, active, low, syncedAt, loaded, syncing, allowed, load, refresh, find, byCode, search, pendingMovements, quantityOf, detail, move, reset }
+  return { items, active, low, syncedAt, loaded, syncing, allowed, load, refresh, find, byCode, search, pendingMovements, quantityOf, detail, move, setImagePadding, reset }
 })

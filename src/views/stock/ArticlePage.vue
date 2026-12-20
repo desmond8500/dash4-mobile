@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import LinkedPracticalTools from '@/components/practicalTools/LinkedPracticalTools.vue'
 import SearchSelect from '@/components/SearchSelect.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import {
   IonBackButton,
   IonBadge,
@@ -16,6 +16,7 @@ import {
   IonListHeader,
   IonNote,
   IonPage,
+  IonRange,
   IonSegment,
   IonSegmentButton,
   IonSpinner,
@@ -24,7 +25,7 @@ import {
   IonToolbar,
   toastController,
 } from '@ionic/vue'
-import { formatMoney, type Article, type StockMovementPayload } from '@dash4/shared'
+import { formatMoney, IMAGE_PADDING_MAX, imagePaddingStyle, type Article, type StockMovementPayload } from '@dash4/shared'
 import { useStockStore } from '@/stores/stock'
 import { useProjectsStore } from '@/stores/projects'
 import { useAuthStore } from '@/stores/auth'
@@ -52,6 +53,19 @@ const current = computed(() => (article.value ? store.quantityOf(store.find(arti
 const pending = computed(() => (article.value ? store.pendingMovements(article.value.id) : []))
 const badge = computed(() => stockBadge({ quantity: current.value, is_low: !!article.value?.is_low }))
 const canMove = computed(() => !!article.value?.can.move)
+const canEditImage = computed(() => !!article.value?.image_url && !!article.value?.can.update)
+
+/** Marge autour de la photo : aperçu pendant le glissement, enregistrée au lâcher (file d'attente, hors ligne compris). */
+const imagePadding = ref(0)
+watch(() => article.value?.image_padding, (value) => (imagePadding.value = value ?? 0), { immediate: true })
+
+async function saveImagePadding(value: number): Promise<void> {
+  const a = article.value
+  if (!a || value === (a.image_padding ?? 0)) return
+  await store.setImagePadding(a, value)
+  a.image_padding = value
+}
+
 const projectOptions = computed(() => (auth.canAny(['projects.view', 'projects.view.own']) ? projects.active : []))
 
 /** « Tirer pour actualiser » : recharge les données de l'écran depuis le serveur. */
@@ -122,13 +136,29 @@ async function save(): Promise<void> {
         <div v-if="offline" class="ion-padding-horizontal ion-padding-top"><IonNote>Hors ligne : dernière version connue.</IonNote></div>
 
         <div class="hero">
-          <img v-if="article.image_url" :src="article.image_url" alt="" />
+          <img v-if="article.image_url" :src="article.image_url" :style="imagePaddingStyle(imagePadding)" alt="" />
           <div>
             <div class="quantity"><strong>{{ formatQty(current) }}</strong> {{ article.unit ?? '' }}</div>
             <IonBadge :color="badge.color">{{ badge.label }}</IonBadge>
             <p v-if="article.min_quantity !== null"><IonNote>Seuil : {{ formatQty(article.min_quantity) }}</IonNote></p>
           </div>
         </div>
+
+        <IonList v-if="canEditImage" inset>
+          <IonItem lines="none">
+            <IonRange
+              v-model="imagePadding"
+              :min="0"
+              :max="IMAGE_PADDING_MAX"
+              :step="1"
+              label-placement="stacked"
+              aria-label="Marge autour de la photo"
+              @ion-change="saveImagePadding(Number($event.detail.value))"
+            >
+              <div slot="label">Marge autour de la photo : {{ imagePadding }} %</div>
+            </IonRange>
+          </IonItem>
+        </IonList>
 
         <IonList inset>
           <IonItem v-if="article.reference"><IonLabel>Référence</IonLabel><IonNote slot="end">{{ article.reference }}</IonNote></IonItem>

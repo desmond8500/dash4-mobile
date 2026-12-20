@@ -48,7 +48,7 @@ import { homeSearch, quickActions, todayIntervention, trendPercent, upcomingTask
 import { hours, nextDays, sortForDay, taskColor } from '@/utils/tasks'
 import { scannerSupported } from '@/utils/stock'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
-import { formatMoney } from '@dash4/shared'
+import { formatMoney, imagePaddingStyle } from '@dash4/shared'
 import { useAuthStore } from '@/stores/auth'
 import { useSyncStore } from '@/stores/sync'
 import { useInvoicesStore } from '@/stores/invoices'
@@ -235,7 +235,7 @@ async function refreshPage(): Promise<void> {
           <IonCardContent class="flush">
             <IonItem v-for="h in g.hits" :key="h.key" button lines="full" @click="ionRouter.push(h.route)">
               <IonThumbnail v-if="h.image !== undefined" slot="start" class="hit-thumb">
-                <img v-if="h.image" :src="h.image" alt="" loading="lazy" />
+                <img v-if="h.image" :src="h.image" :style="imagePaddingStyle(h.imagePadding)" alt="" loading="lazy" />
                 <IonIcon v-else :icon="cubeOutline" />
               </IonThumbnail>
               <IonLabel class="ion-text-wrap"><h3>{{ h.title }}</h3><p v-if="h.subtitle">{{ h.subtitle }}</p></IonLabel>

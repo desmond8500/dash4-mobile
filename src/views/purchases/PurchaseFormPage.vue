@@ -52,7 +52,7 @@ const projectOptions = computed(() => projects.items.filter((p) => !p.deleted_at
 const articleOptions = computed(() =>
   [...stock.active]
     .sort((a, b) => Number(b.provider_id === form.providerId) - Number(a.provider_id === form.providerId))
-    .map((a) => ({ value: a.id, label: a.designation, detail: [a.reference, `En stock : ${a.quantity}`].filter(Boolean).join(' · '), image: a.image_url ?? null })),
+    .map((a) => ({ value: a.id, label: a.designation, detail: [a.reference, `En stock : ${a.quantity}`].filter(Boolean).join(' · '), image: a.image_url ?? null, imagePadding: a.image_padding })),
 )
 const articleName = (id: number | null) => stock.find(id ?? 0)?.designation ?? ''
 

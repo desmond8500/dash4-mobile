@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Article } from '@dash4/shared'
 import { TABS, visibleTabs } from '../src/tabs'
-import { findByCode, formatQty, inLocation, locationsOf, projectedQuantity, scannerSupported, stockBadge } from '../src/utils/stock'
+import { findByCode, formatQty, isPendingImagePadding, inLocation, locationsOf, projectedQuantity, scannerSupported, stockBadge } from '../src/utils/stock'
 
 const item = (type: string, quantity: number) => ({ payload: { type, quantity } })
 
@@ -22,6 +22,15 @@ describe('stock sur le téléphone', () => {
     expect(findByCode(articles, 'ds-2cd')?.id).toBe(1)
     expect(findByCode(articles, '111')).toBeUndefined()
     expect(findByCode(articles, '')).toBeUndefined()
+  })
+
+  it('remplace seulement les marges de photo en attente du même article', () => {
+    const patch = (path: string, payload: Record<string, unknown>, lastError: string | null = null) => ({ method: 'PATCH', path, payload, lastError })
+    expect(isPendingImagePadding(patch('articles/4', { image_padding: 10 }), 4)).toBe(true)
+    expect(isPendingImagePadding(patch('articles/5', { image_padding: 10 }), 4)).toBe(false)
+    expect(isPendingImagePadding(patch('articles/4', { image_padding: 10, reference: 'X' }), 4)).toBe(false)
+    expect(isPendingImagePadding(patch('articles/4', { image_padding: 10 }, 'Refusé'), 4)).toBe(false)
+    expect(isPendingImagePadding({ method: 'POST', path: 'articles/4', payload: { image_padding: 10 } }, 4)).toBe(false)
   })
 
   it('affiche rupture, stock bas, en stock', () => {

@@ -18,6 +18,7 @@ import {
   IonToolbar,
 } from '@ionic/vue'
 import { cubeOutline } from 'ionicons/icons'
+import { imagePaddingStyle } from '@dash4/shared'
 import { matches } from '@/utils/home'
 
 /**
@@ -31,6 +32,8 @@ export interface SearchOption {
   detail?: string | null
   /** Photo (articles du stock) : une vignette s'affiche pour toutes les options dès qu'une option en a le champ. */
   image?: string | null
+  /** Marge autour de la photo, en % (voir `imagePaddingStyle`). */
+  imagePadding?: number
 }
 
 const model = defineModel<number | null>({ default: null })
@@ -59,7 +62,7 @@ function choose(value: number | null): void {
 <template>
   <IonItem button :detail="true" :disabled="props.disabled" @click="open = true">
     <IonThumbnail v-if="withImages && !props.action && current" slot="start" class="thumb">
-      <img v-if="imageOf(current)" :src="imageOf(current)!" alt="" @error="broken.add(current.value)" />
+      <img v-if="imageOf(current)" :src="imageOf(current)!" :style="imagePaddingStyle(current?.imagePadding)" alt="" @error="broken.add(current.value)" />
       <IonIcon v-else :icon="cubeOutline" />
     </IonThumbnail>
     <IonLabel class="ion-text-wrap">
@@ -87,7 +90,7 @@ function choose(value: number | null): void {
         </IonItem>
         <IonItem v-for="o in shown" :key="o.value" button @click="choose(o.value)">
           <IonThumbnail v-if="withImages" slot="start" class="thumb">
-            <img v-if="imageOf(o)" :src="imageOf(o)!" alt="" loading="lazy" @error="broken.add(o.value)" />
+            <img v-if="imageOf(o)" :src="imageOf(o)!" :style="imagePaddingStyle(o.imagePadding)" alt="" loading="lazy" @error="broken.add(o.value)" />
             <IonIcon v-else :icon="cubeOutline" />
           </IonThumbnail>
           <IonLabel class="ion-text-wrap">
