@@ -1,6 +1,6 @@
 # Messages et profil
 
-<!-- mots-clés : message, chat, conversation, groupe, photo, commentaire, mention, profil, mot de passe, cv, déconnexion, proximité, rappel, géolocalisation, documentation, crédits, flaticon, licence -->
+<!-- mots-clés : message, chat, conversation, groupe, photo, commentaire, mention, profil, mot de passe, cv, déconnexion, proximité, rappel, géolocalisation, documentation, version, mise à jour, crédits, flaticon, licence -->
 
 ## Messages
 
@@ -15,6 +15,7 @@ Les fiches (projets, tâches…) ont une zone **Commentaires** ; **@nom** mentio
 
 - Coordonnées (nom, prénom, fonction, téléphone), **Changer le mot de passe**, **Mes CV**.
 - **Préférences** : thème.
+- **Application** : numéro de version installé et, sur Android, **Rechercher une mise à jour** (au démarrage et au retour dans l'application, la vérification se fait aussi toute seule, au plus une fois par heure). La version web se met à jour toute seule.
 - **Synchronisation** et **Hors ligne** : voir la page *Travailler sans réseau*.
 - **Se déconnecter** : efface toutes les données du téléphone.
 

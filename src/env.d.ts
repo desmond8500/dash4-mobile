@@ -5,6 +5,9 @@ interface ImportMetaEnv {
   readonly VITE_API_URL: string
 }
 
+/** Version de package.json au moment du build. */
+declare const __APP_VERSION__: string
+
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }

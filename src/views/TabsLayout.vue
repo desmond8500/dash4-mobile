@@ -13,6 +13,7 @@ import { useTechSpaceStore } from '@/stores/techSpace'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useMessagingStore } from '@/stores/messaging'
 import OfflineBanner from '@/components/OfflineBanner.vue'
+import UpdateBanner from '@/components/UpdateBanner.vue'
 
 const auth = useAuthStore()
 const sync = useSyncStore()
@@ -89,6 +90,7 @@ function go(name: string): void {
 <template>
   <IonPage>
     <OfflineBanner />
+    <UpdateBanner />
     <IonTabs>
       <IonRouterOutlet />
       <IonTabBar slot="bottom">

@@ -31,6 +31,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
 import { useSyncStore } from '@/stores/sync'
 import { usePlanIconsStore } from '@/stores/planIcons'
+import { useAppUpdateStore } from '@/stores/appUpdate'
 import { profileChanges } from '@/utils/profile'
 import ProximitySettings from '@/components/ProximitySettings.vue'
 import OfflineSettings from '@/components/OfflineSettings.vue'
@@ -39,6 +40,7 @@ import PullToRefresh from '@/components/PullToRefresh.vue'
 const auth = useAuthStore()
 const sync = useSyncStore()
 const profile = useProfileStore()
+const appUpdate = useAppUpdateStore()
 const ionRouter = useIonRouter()
 
 const editing = ref(false)
@@ -272,6 +274,28 @@ async function logout(): Promise<void> {
   justify-content: flex-end;
 }
 </style>
+      </IonList>
+
+      <IonList inset>
+        <IonListHeader><IonLabel>Application</IonLabel></IonListHeader>
+        <IonItem>
+          <IonLabel>Version</IonLabel>
+          <IonNote slot="end">{{ appUpdate.version }}<template v-if="appUpdate.build"> (build {{ appUpdate.build }})</template></IonNote>
+        </IonItem>
+        <template v-if="appUpdate.android">
+          <IonItem v-if="appUpdate.available && appUpdate.latest" :href="appUpdate.latest.url" target="_blank" detail>
+            <IonLabel color="primary">Télécharger la version {{ appUpdate.latest.version }}</IonLabel>
+          </IonItem>
+          <IonItem button :detail="false" :disabled="appUpdate.checking || !sync.online" @click="appUpdate.check(true)">
+            <IonLabel color="primary">{{ appUpdate.checking ? 'Recherche…' : 'Rechercher une mise à jour' }}</IonLabel>
+          </IonItem>
+          <IonItem v-if="!sync.online || appUpdate.error || (appUpdate.lastCheckedAt && !appUpdate.available)" lines="none">
+            <IonNote>
+              {{ !sync.online ? 'Réseau nécessaire pour rechercher une mise à jour.' : appUpdate.error ? 'Vérification impossible pour le moment.' : 'Vous avez la dernière version.' }}
+            </IonNote>
+          </IonItem>
+        </template>
+        <IonItem v-else lines="none"><IonNote>La version web se met à jour toute seule.</IonNote></IonItem>
       </IonList>
 
       <IonList inset>

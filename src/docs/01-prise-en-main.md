@@ -2,11 +2,11 @@
 
 L'application mobile Dash4 sert aux **gestionnaires** comme aux **techniciens**. Chacun voit les rubriques de son type de compte et de son profil ; un technicien ne voit jamais de prix.
 
-<!-- mots-clés : connexion, login, mot de passe, onglets, plus, créer, recherche, thème, notifications, installer, apk, android, actualiser, rafraîchir, tirer, glisser, chargement, lent -->
+<!-- mots-clés : connexion, login, mot de passe, onglets, plus, créer, recherche, thème, notifications, installer, apk, android, mise à jour, nouvelle version, actualiser, rafraîchir, tirer, glisser, chargement, lent -->
 
 ## Installer l'application
 
-- **Android** : l'APK signé est publié automatiquement à chaque nouvelle version ; installez-le, les versions suivantes s'installent par-dessus.
+- **Android** : l'APK signé est publié automatiquement à chaque nouvelle version ; installez-le, les versions suivantes s'installent par-dessus. Quand une nouvelle version est publiée, un bandeau **Nouvelle version disponible** apparaît en haut de l'écran : **Télécharger**, puis ouvrez le fichier et confirmez l'installation (Android le demande toujours). **Plus tard** masque le bandeau jusqu'à la version suivante.
 - **Navigateur** : la version web s'ouvre sur un téléphone ; « Ajouter à l'écran d'accueil » donne une application plein écran.
 
 ## Se connecter
