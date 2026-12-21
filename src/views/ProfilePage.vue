@@ -23,13 +23,14 @@ import {
   toastController,
   useIonRouter,
 } from '@ionic/vue'
-import { ApiError, NOTIFICATION_CATEGORIES } from '@dash4/shared'
+import { ApiError, FLATICON_URL, NOTIFICATION_CATEGORIES, planIconCredits } from '@dash4/shared'
 import type { Cv, NotificationCategory } from '@dash4/shared'
 import { applyLightStyle, resolveChoice, storedLightStyle, THEME_CHOICES, themeChoice, type ThemeChoice } from '@/utils/theme'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
 import { useSyncStore } from '@/stores/sync'
+import { usePlanIconsStore } from '@/stores/planIcons'
 import { profileChanges } from '@/utils/profile'
 import ProximitySettings from '@/components/ProximitySettings.vue'
 import OfflineSettings from '@/components/OfflineSettings.vue'
@@ -53,7 +54,13 @@ async function refreshPage(): Promise<void> {
   await profile.refresh()
 }
 
+/** Crédits des icônes sous licence (Flaticon) : lus sur la bibliothèque des icônes des plans gardée sur le téléphone. */
+const planIcons = usePlanIconsStore()
+const iconCredits = computed(() => planIconCredits(planIcons.icons))
+const canSeePlanIcons = computed(() => auth.canAny(['sites.view', 'sites.view.own', 'stock.view']))
+
 onMounted(async () => {
+  if (canSeePlanIcons.value) void planIcons.load().catch(() => undefined)
   await profile.load()
   void profile.refresh()
 })
@@ -291,6 +298,21 @@ async function logout(): Promise<void> {
             <p>{{ item.lastError }}</p>
           </IonLabel>
           <IonButton slot="end" fill="clear" color="danger" @click="sync.discard(item.id)">Supprimer</IonButton>
+        </IonItem>
+      </IonList>
+
+      <IonList inset>
+        <IonListHeader><IonLabel>Crédits</IonLabel></IonListHeader>
+        <IonItem :href="FLATICON_URL" target="_blank" rel="noopener noreferrer" detail>
+          <IonLabel class="ion-text-wrap">
+            <p>Certaines icônes des plans viennent de Flaticon (www.flaticon.com), utilisées avec l'autorisation de leurs auteurs.</p>
+          </IonLabel>
+        </IonItem>
+        <IonItem v-for="c in iconCredits" :key="c.credit">
+          <IonLabel class="ion-text-wrap">
+            <h3>Icônes conçues par {{ c.credit }} pour Flaticon</h3>
+            <p>{{ c.icons.join(', ') }}</p>
+          </IonLabel>
         </IonItem>
       </IonList>
 

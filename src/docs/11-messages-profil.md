@@ -1,6 +1,6 @@
 # Messages et profil
 
-<!-- mots-clés : message, chat, conversation, groupe, photo, commentaire, mention, profil, mot de passe, cv, déconnexion, proximité, rappel, géolocalisation, documentation -->
+<!-- mots-clés : message, chat, conversation, groupe, photo, commentaire, mention, profil, mot de passe, cv, déconnexion, proximité, rappel, géolocalisation, documentation, crédits, flaticon, licence -->
 
 ## Messages
 
@@ -17,6 +17,10 @@ Les fiches (projets, tâches…) ont une zone **Commentaires** ; **@nom** mentio
 - **Préférences** : thème.
 - **Synchronisation** et **Hors ligne** : voir la page *Travailler sans réseau*.
 - **Se déconnecter** : efface toutes les données du téléphone.
+
+## Crédits
+
+En bas de l'écran **Profil**, la section **Crédits** cite les auteurs des icônes sous licence utilisées sur les plans (Flaticon), avec un lien vers leur site. La liste suit le champ **Crédit** des icônes, renseigné sur le web.
 
 ## Rappels de proximité
 
