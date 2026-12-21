@@ -82,6 +82,9 @@ ion-list.list-inset {
 ion-tab-bar {
   --border: 1px solid var(--ion-color-step-100, #eceff3);
   height: 58px;
+  /* Ionic met « contain: strict », qui coupait le haut du bouton doré « + » qui dépasse de la barre */
+  contain: none;
+  overflow: visible;
 }
 ion-tab-button {
   --color: var(--ion-color-step-600, #6b7280);
