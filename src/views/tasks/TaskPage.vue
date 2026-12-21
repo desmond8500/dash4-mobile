@@ -13,6 +13,9 @@ import {
   IonInput,
   IonModal,
   IonItem,
+  IonItemOption,
+  IonItemOptions,
+  IonItemSliding,
   IonLabel,
   IonList,
   IonListHeader,
@@ -22,21 +25,22 @@ import {
   IonTextarea,
   IonTitle,
   IonToolbar,
+  alertController,
   toastController,
 } from '@ionic/vue'
 import CommentsSection from '@/components/CommentsSection.vue'
-import { calendarOutline, cameraOutline, cloudOfflineOutline, navigateOutline } from 'ionicons/icons'
+import { addOutline, calendarOutline, cameraOutline, cloudOfflineOutline, navigateOutline } from 'ionicons/icons'
 import type { Note, TaskStatus } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useSyncStore } from '@/stores/sync'
 import { useTasksStore } from '@/stores/tasks'
 import { useAuthStore } from '@/stores/auth'
 import { pendingCreations } from '@/offline/collection'
-import { hours, taskColor, taskDatesError, taskDatesForm, taskDatesPayload, type TaskDatesForm } from '@/utils/tasks'
+import { hours, taskColor, type PhoneSubtask, taskDatesError, taskDatesForm, taskDatesPayload, type TaskDatesForm } from '@/utils/tasks'
 import { cachedFetch, cachedValue } from '@/offline/cache'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 
-/** Fiche tâche : commencer, terminer, cocher les sous-tâches, noter, photographier — même sans réseau. */
+/** Fiche tâche : commencer, terminer, cocher, ajouter, renommer ou supprimer les sous-tâches, noter, photographier — même sans réseau. */
 const props = defineProps<{ id: string }>()
 const store = useTasksStore()
 const sync = useSyncStore()
@@ -108,6 +112,51 @@ async function saveDates(): Promise<void> {
   await store.setDates(task.value, taskDatesPayload(task.value, dates.value))
   datesOpen.value = false
   await toast(sync.online ? 'Dates enregistrées.' : 'Dates enregistrées, envoyées dès le retour du réseau.')
+}
+
+// Sous-tâches : ajouter, renommer (glisser vers la gauche), supprimer — même sans réseau
+const newSubtask = ref('')
+const sliders: Record<string | number, InstanceType<typeof IonItemSliding> | undefined> = {}
+const subtasks = computed(() => (task.value?.subtasks ?? []) as PhoneSubtask[])
+
+async function addSubtask(): Promise<void> {
+  const title = newSubtask.value.trim()
+  if (!title || !task.value) return
+  await store.addSubtask(task.value, title.slice(0, 255))
+  newSubtask.value = ''
+}
+
+async function renameSubtask(sub: PhoneSubtask, sliding?: InstanceType<typeof IonItemSliding>): Promise<void> {
+  await (sliding?.$el as HTMLIonItemSlidingElement | undefined)?.close()
+  const alert = await alertController.create({
+    header: 'Renommer la sous-tâche',
+    inputs: [{ name: 'title', type: 'text', value: sub.title, attributes: { maxlength: 255, autocapitalize: 'sentences' } }],
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      {
+        text: 'Enregistrer',
+        handler: (data: { title: string }) => {
+          const title = data.title.trim()
+          if (!title || !task.value) return false
+          if (title !== sub.title) void store.renameSubtask(task.value, sub, title)
+        },
+      },
+    ],
+  })
+  await alert.present()
+}
+
+async function removeSubtask(sub: PhoneSubtask, sliding?: InstanceType<typeof IonItemSliding>): Promise<void> {
+  await (sliding?.$el as HTMLIonItemSlidingElement | undefined)?.close()
+  const alert = await alertController.create({
+    header: 'Supprimer la sous-tâche ?',
+    message: sub.title,
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      { text: 'Supprimer', role: 'destructive', handler: () => void store.removeSubtask(sub) },
+    ],
+  })
+  await alert.present()
 }
 
 async function addNote(): Promise<void> {
@@ -205,18 +254,41 @@ async function onPhoto(event: Event): Promise<void> {
           <IonItem><IonLabel class="ion-text-wrap"><MarkdownView :text="task.description" /></IonLabel></IonItem>
         </IonList>
 
-        <IonList v-if="task.subtasks.length" inset>
-          <IonListHeader><IonLabel>Sous-tâches {{ task.subtasks_done }}/{{ task.subtasks_count }}</IonLabel></IonListHeader>
-          <IonItem v-for="s in task.subtasks" :key="s.id">
-            <IonCheckbox
-              :checked="s.is_done"
-              :disabled="!task.can.progress"
-              label-placement="end"
-              justify="start"
-              @ion-change="store.toggleSubtask(task!, s.id, $event.detail.checked)"
-            >
-              <span :class="{ done: s.is_done }">{{ s.title }}</span>
-            </IonCheckbox>
+        <IonList v-if="subtasks.length || task.can.progress" inset>
+          <IonListHeader><IonLabel>Sous-tâches<template v-if="task.subtasks_count"> {{ task.subtasks_done }}/{{ task.subtasks_count }}</template></IonLabel></IonListHeader>
+          <IonItemSliding v-for="s in subtasks" :key="s.pendingId ?? s.id" :ref="(el) => (sliders[s.pendingId ?? s.id] = el as InstanceType<typeof IonItemSliding>)" :disabled="!task.can.progress">
+            <IonItem>
+              <IonCheckbox
+                :checked="s.is_done"
+                :disabled="!task.can.progress || !!s.pendingId"
+                label-placement="end"
+                justify="start"
+                @ion-change="store.toggleSubtask(task!, s.id, $event.detail.checked)"
+              >
+                <span :class="{ done: s.is_done }">{{ s.title }}</span>
+              </IonCheckbox>
+              <IonIcon v-if="s.pendingId" slot="end" :icon="cloudOfflineOutline" color="medium" aria-label="Pas encore envoyée" />
+            </IonItem>
+            <IonItemOptions side="end">
+              <IonItemOption color="medium" @click="renameSubtask(s, sliders[s.pendingId ?? s.id])">Renommer</IonItemOption>
+              <IonItemOption color="danger" @click="removeSubtask(s, sliders[s.pendingId ?? s.id])">Supprimer</IonItemOption>
+            </IonItemOptions>
+          </IonItemSliding>
+          <IonItem v-if="task.can.progress" lines="none">
+            <IonIcon slot="start" :icon="addOutline" color="primary" />
+            <IonInput
+              v-model="newSubtask"
+              aria-label="Nouvelle sous-tâche"
+              placeholder="Ajouter une sous-tâche"
+              :maxlength="255"
+              autocapitalize="sentences"
+              enterkeyhint="done"
+              @keyup.enter="addSubtask"
+            />
+            <IonButton slot="end" fill="clear" :disabled="!newSubtask.trim()" @click="addSubtask">Ajouter</IonButton>
+          </IonItem>
+          <IonItem v-if="task.can.progress && subtasks.length" lines="none">
+            <IonNote class="hint">Glissez une sous-tâche vers la gauche pour la renommer ou la supprimer.</IonNote>
           </IonItem>
         </IonList>
 
@@ -301,6 +373,10 @@ async function onPhoto(event: Event): Promise<void> {
 
 .pre {
   white-space: pre-line;
+}
+
+.hint {
+  font-size: 0.8rem;
 }
 
 .photo {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Task } from '@dash4/shared'
 import { visibleTabs } from '../src/tabs'
-import { buildTaskPayload, emptyTaskForm, groupTasks, hours, isOnDay, nextDays, sortForDay, taskColor, taskDatesError, taskDatesForm, taskDatesPayload, taskPill, withPending } from '../src/utils/tasks'
+import { buildTaskPayload, emptyTaskForm, groupTasks, hours, isOnDay, nextDays, sortForDay, taskColor, taskDatesError, taskDatesForm, taskDatesPayload, taskPill, withPending, type PhoneSubtask } from '../src/utils/tasks'
 
 const task = (patch: Partial<Task> = {}) =>
   ({
@@ -32,6 +32,24 @@ describe('tâches sur le téléphone', () => {
     expect(t.status).toEqual({ value: 'in_progress', label: 'En cours' })
     expect(t.subtasks_done).toBe(1)
     expect(t.subtasks[0]!.is_done).toBe(true)
+  })
+
+  it('montre les sous-tâches ajoutées, renommées ou supprimées hors ligne', () => {
+    const t = withPending(task(), [
+      { id: 'a', method: 'POST', path: 'tasks/5/subtasks', payload: { title: 'Photos' } },
+      { id: 'b', method: 'POST', path: 'tasks/6/subtasks', payload: { title: 'Autre tâche' } },
+      { method: 'PATCH', path: 'subtasks/2', payload: { title: 'Caméras et NVR' } },
+      { method: 'PATCH', path: 'subtasks/2', payload: { is_done: true } },
+      { method: 'DELETE', path: 'subtasks/1', payload: {} },
+      { id: 'c', method: 'POST', path: 'tasks/5/subtasks', payload: { title: 'Rangement' } },
+    ])
+    expect(t.subtasks.map((s) => s.title)).toEqual(['Caméras et NVR', 'Photos', 'Rangement'])
+    expect(t.subtasks.map((s) => s.id)).toEqual([2, -1, -2])
+    expect(t.subtasks.map((s) => (s as PhoneSubtask).pendingId)).toEqual([undefined, 'a', 'c'])
+    expect(t.subtasks_count).toBe(3)
+    expect(t.subtasks_done).toBe(1)
+    // Rien en attente : la tâche est rendue telle quelle
+    expect(withPending(task(), [])).toEqual(task())
   })
 
   it('place les tâches dans la journée et donne leurs heures', () => {

@@ -4,7 +4,7 @@ import { ApiError, OPEN_TASK_STATUSES, type Task, type TaskStatus } from '@dash4
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { mergeChanges, pendingCreations, plain } from '@/offline/collection'
-import { withPending } from '@/utils/tasks'
+import { withPending, type PhoneSubtask } from '@/utils/tasks'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
 
@@ -15,7 +15,7 @@ export const TASK_PERMISSIONS = ['tasks.view', 'tasks.view.own']
 
 /**
  * Tâches sur le téléphone : celles que le compte peut voir (pour un technicien, celles qui lui
- * sont affectées). Hors ligne : statut, sous-tâches et notes passent par la file d'attente,
+ * sont affectées). Hors ligne : statut, sous-tâches (cocher, ajouter, renommer, supprimer) et notes passent par la file d'attente,
  * et l'écran montre tout de suite le résultat.
  */
 export const useTasksStore = defineStore('tasks', () => {
@@ -84,6 +84,26 @@ export const useTasksStore = defineStore('tasks', () => {
     await sync.enqueue({ type: 'subtask', label: `${done ? 'Fait' : 'À refaire'} : ${sub?.title ?? 'sous-tâche'}`, method: 'PATCH', path: `subtasks/${subtaskId}`, payload: { is_done: done } })
   }
 
+  /** Nouvelle sous-tâche, même sans réseau (sans doublon grâce à `client_uuid`). */
+  async function addSubtask(task: Task, title: string): Promise<void> {
+    await sync.enqueue({ type: 'subtask_create', label: `Sous-tâche ajoutée à « ${task.title} » : ${title.slice(0, 60)}`, method: 'POST', path: `tasks/${task.id}/subtasks`, payload: { title } })
+  }
+
+  /** Renommer : une sous-tâche pas encore envoyée est simplement remplacée dans la file d'attente. */
+  async function renameSubtask(task: Task, sub: PhoneSubtask, title: string): Promise<void> {
+    if (sub.pendingId) {
+      await sync.discard(sub.pendingId)
+      return addSubtask(task, title)
+    }
+    await sync.enqueue({ type: 'subtask', label: `Sous-tâche renommée : ${title.slice(0, 60)}`, method: 'PATCH', path: `subtasks/${sub.id}`, payload: { title } })
+  }
+
+  /** Supprimer : une sous-tâche pas encore envoyée est retirée de la file d'attente. */
+  async function removeSubtask(sub: PhoneSubtask): Promise<void> {
+    if (sub.pendingId) return sync.discard(sub.pendingId)
+    await sync.enqueue({ type: 'subtask_delete', label: `Sous-tâche supprimée : ${sub.title.slice(0, 60)}`, method: 'DELETE', path: `subtasks/${sub.id}`, payload: {} })
+  }
+
   async function addNote(task: Task, body: string): Promise<void> {
     await sync.enqueue({ type: 'note', label: `Note sur « ${task.title} » : ${body.slice(0, 40)}`, method: 'POST', path: `tasks/${task.id}/notes`, payload: { body } })
   }
@@ -105,5 +125,5 @@ export const useTasksStore = defineStore('tasks', () => {
   sync.onFlushed(() => void refresh().catch(() => undefined))
   onWipe(reset)
 
-  return { items, all, mine, open, openMineCount, pendingCreated, syncedAt, loaded, syncing, allowed, load, refresh, find, setStatus, setDates, toggleSubtask, addNote, create, reset }
+  return { items, all, mine, open, openMineCount, pendingCreated, syncedAt, loaded, syncing, allowed, load, refresh, find, setStatus, setDates, toggleSubtask, addSubtask, renameSubtask, removeSubtask, addNote, create, reset }
 })

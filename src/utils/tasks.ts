@@ -1,4 +1,4 @@
-import type { Task, TaskStatus } from '@dash4/shared'
+import type { Subtask, Task, TaskStatus } from '@dash4/shared'
 import type { OutboxItem } from '@/offline/outbox'
 
 export function taskColor(status: TaskStatus): string {
@@ -16,13 +16,37 @@ export function taskColor(status: TaskStatus): string {
   }
 }
 
+/** Sous-tâche affichée sur le téléphone ; `pendingId` : ajoutée hors ligne, pas encore reçue par l'API. */
+export type PhoneSubtask = Subtask & { pendingId?: string }
+
 /**
  * Tâche telle qu'elle sera une fois les changements en attente envoyés (statut, sous-tâches
- * cochées), pour que l'écran suive ce que le technicien a fait même sans réseau.
+ * ajoutées, cochées, renommées ou supprimées), pour que l'écran suive ce que le technicien a fait
+ * même sans réseau. Une sous-tâche pas encore envoyée a un `id` négatif et son `pendingId`.
  */
-export function withPending(task: Task, pending: Array<Pick<OutboxItem, 'method' | 'path' | 'payload'>>): Task {
+export function withPending(task: Task, pending: Array<Pick<OutboxItem, 'method' | 'path' | 'payload'> & { id?: string }>): Task {
   let result = task
+  let subtasks: PhoneSubtask[] | null = null
+  const subs = (): PhoneSubtask[] => (subtasks ??= [...result.subtasks])
   for (const item of pending) {
+    if (item.method === 'POST' && item.path === `tasks/${task.id}/subtasks` && typeof item.payload.title === 'string') {
+      const list = subs()
+      const added: PhoneSubtask = { id: -(list.filter((s) => s.id < 0).length + 1), position: Math.max(-1, ...list.map((s) => s.position)) + 1, title: item.payload.title, is_done: false, pendingId: item.id }
+      list.push(added)
+      continue
+    }
+    const sub = item.path.match(/^subtasks\/(\d+)$/)
+    if (sub && result.subtasks.some((s) => s.id === Number(sub[1]))) {
+      const id = Number(sub[1])
+      if (item.method === 'DELETE') subtasks = subs().filter((s) => s.id !== id)
+      else if (item.method === 'PATCH') {
+        const patch: Partial<Subtask> = {}
+        if (typeof item.payload.is_done === 'boolean') patch.is_done = item.payload.is_done
+        if (typeof item.payload.title === 'string') patch.title = item.payload.title
+        subtasks = subs().map((s) => (s.id === id ? { ...s, ...patch } : s))
+      }
+      continue
+    }
     if (item.method !== 'PATCH') continue
     if (item.path === `tasks/${task.id}` && typeof item.payload.status === 'string') {
       result = { ...result, status: { value: item.payload.status as TaskStatus, label: STATUS_LABELS[item.payload.status as TaskStatus] } }
@@ -32,11 +56,10 @@ export function withPending(task: Task, pending: Array<Pick<OutboxItem, 'method'
         if (key in item.payload) result = { ...result, [key]: (item.payload[key] as string | null) ?? null }
       }
     }
-    const sub = item.path.match(/^subtasks\/(\d+)$/)
-    if (sub && typeof item.payload.is_done === 'boolean' && result.subtasks.some((s) => s.id === Number(sub[1]))) {
-      const subtasks = result.subtasks.map((s) => (s.id === Number(sub[1]) ? { ...s, is_done: item.payload.is_done as boolean } : s))
-      result = { ...result, subtasks, subtasks_done: subtasks.filter((s) => s.is_done).length }
-    }
+  }
+  if (subtasks) {
+    const list: PhoneSubtask[] = subtasks
+    result = { ...result, subtasks: list, subtasks_done: list.filter((s) => s.is_done).length, subtasks_count: list.length }
   }
   if (result !== task && result.due_date !== task.due_date) {
     result = { ...result, is_overdue: !!result.due_date && result.due_date < isoDay(new Date()) && !['done', 'cancelled'].includes(result.status.value) }
