@@ -3,7 +3,7 @@ import LinkedContacts from '@/components/LinkedContacts.vue'
 import ProgressRing from '@/components/ProgressRing.vue'
 import siteArt from '@/assets/site.webp'
 import { useSitesStore } from '@/stores/sites'
-import { checkmarkCircle, ellipseOutline } from 'ionicons/icons'
+import { checkmarkCircle, ellipseOutline, gitNetworkOutline, idCardOutline } from 'ionicons/icons'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -27,6 +27,7 @@ import {
   IonText,
   IonTextarea,
   IonTitle,
+  IonToggle,
   IonToolbar,
   actionSheetController,
   useBackButton,
@@ -62,7 +63,8 @@ import {
   cameraOutline,
   trashOutline,
 } from 'ionicons/icons'
-import { PROJECT_STATUS_LABELS, type Document, type ProjectStatus } from '@dash4/shared'
+import { PROJECT_STATUS_LABELS, parentProjectOptions, type Document, type ProjectStatus } from '@dash4/shared'
+import SearchSelect, { type SearchOption } from '@/components/SearchSelect.vue'
 import { api } from '@/services/api'
 import { useProjectsStore } from '@/stores/projects'
 import { useSyncStore } from '@/stores/sync'
@@ -338,6 +340,54 @@ async function changeStatus(): Promise<void> {
   await sheet.present()
 }
 
+// Sous-projets : un seul niveau ; bascule et retour envoyés par la file d'attente (même hors ligne)
+const children = computed(() => (project.value ? store.childrenOf(project.value.id) : []))
+const parentChoices = computed<SearchOption[]>(() =>
+  project.value ? parentProjectOptions(store.sorted, { id: project.value.id, children_count: children.value.length }).map((p) => ({ value: p.id, label: p.name, detail: p.client?.name ?? null })) : [],
+)
+const parentPending = computed(() => !!project.value && sync.pending.some((i) => i.method === 'PATCH' && i.path === `projects/${project.value!.id}` && 'parent_id' in i.payload))
+
+async function becomeSubProject(parentId: number | null): Promise<void> {
+  const current = project.value
+  if (!current?.can_update || !parentId) return
+  const parent = store.find(parentId)
+  const alert = await alertController.create({
+    header: 'Basculer en sous-projet',
+    message: `« ${current.name} » deviendra un sous-projet de « ${parent?.name ?? 'ce projet'} ».`,
+    inputs: [{ type: 'checkbox', label: `Documents au nom de ${parent?.client?.name ?? 'son client'}`, value: 'branding', checked: false }],
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      { text: 'Basculer', role: 'confirm' },
+    ],
+  })
+  await alert.present()
+  const { role, data } = await alert.onDidDismiss<{ values: string[] }>()
+  if (role !== 'confirm') return
+  await store.setParent(current, parentId, (data?.values ?? []).includes('branding'))
+}
+
+async function toggleBranding(on: boolean): Promise<void> {
+  const current = project.value
+  if (!current?.can_update || !current.parent_id || on === current.client_branding) return
+  await store.setParent(current, current.parent_id, on)
+}
+
+async function detachFromParent(): Promise<void> {
+  const current = project.value
+  if (!current?.can_update || !current.parent_id) return
+  const alert = await alertController.create({
+    header: 'Redevenir un projet principal',
+    message: `« ${current.name} » ne sera plus un sous-projet ; ses documents seront au nom de l'entreprise.`,
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      { text: 'Confirmer', role: 'confirm' },
+    ],
+  })
+  await alert.present()
+  const { role } = await alert.onDidDismiss()
+  if (role === 'confirm') await store.setParent(current, null, false)
+}
+
 // Description longue repliée
 const descriptionOpen = ref(false)
 const longDescription = computed(() => (project.value?.description ?? '').length > 220 || (project.value?.description ?? '').split('\n').length > 4)
@@ -474,6 +524,9 @@ onMounted(async () => {
             <div class="summary-text">
               <h1>{{ project.name }}</h1>
               <RouterLink v-if="project.client" :to="{ name: 'client', params: { id: project.client.id } }" class="client">{{ project.client.name }}</RouterLink>
+              <RouterLink v-if="project.parent" :to="{ name: 'project', params: { id: project.parent.id } }" class="parent-link">
+                <IonIcon :icon="gitNetworkOutline" aria-hidden="true" /> Sous-projet de {{ project.parent.name }}
+              </RouterLink>
               <p class="facts">
                 <button v-if="project.can_update" type="button" class="status-btn" aria-label="Changer le statut du projet" @click="changeStatus">
                   <IonBadge :color="projectStatusColor(project.status.value)">{{ project.status.label }} <IonIcon :icon="chevronDown" aria-hidden="true" /></IonBadge>
@@ -557,6 +610,50 @@ onMounted(async () => {
         </IonList>
 
         <LinkedContacts v-if="tab === 'info'" type="projects" :id="project.id" />
+
+        <IonList v-if="tab === 'info' && (project.parent || children.length || project.can_update || auth.can('projects.create'))" inset>
+          <IonListHeader>
+            <IonLabel>{{ project.parent ? 'Projet parent' : 'Sous-projets' }}</IonLabel>
+            <IonIcon v-if="parentPending" :icon="cloudUploadOutline" color="warning" class="pending-icon" aria-label="En attente d'envoi" />
+          </IonListHeader>
+          <template v-if="project.parent">
+            <IonItem :router-link="{ name: 'project', params: { id: project.parent.id } }" detail>
+              <IonIcon slot="start" :icon="gitNetworkOutline" aria-hidden="true" />
+              <IonLabel class="ion-text-wrap">
+                {{ project.parent.name }}
+                <p v-if="project.parent.client">{{ project.parent.client.name }}</p>
+              </IonLabel>
+            </IonItem>
+            <IonItem>
+              <IonIcon slot="start" :icon="idCardOutline" aria-hidden="true" />
+              <IonToggle :checked="project.client_branding" :disabled="!project.can_update" justify="space-between" @ion-change="toggleBranding($event.detail.checked)">
+                <span class="ion-text-wrap">Documents au nom de {{ project.parent.client?.name ?? 'client du parent' }}</span>
+              </IonToggle>
+            </IonItem>
+            <IonItem v-if="project.can_update" button :detail="false" @click="detachFromParent">
+              <IonLabel color="primary">Redevenir un projet principal</IonLabel>
+            </IonItem>
+          </template>
+          <template v-else>
+            <IonItem v-for="c in children" :key="c.id" :router-link="{ name: 'project', params: { id: c.id } }" detail>
+              <IonIcon slot="start" :icon="gitNetworkOutline" aria-hidden="true" />
+              <IonLabel class="ion-text-wrap">{{ c.name }}<p>{{ c.status.label }}<template v-if="c.client_branding"> · documents au nom du client</template></p></IonLabel>
+            </IonItem>
+            <IonItem v-if="auth.can('projects.create')" button :detail="false" :router-link="{ name: 'project-new', query: { parent: project.id } }">
+              <IonIcon slot="start" :icon="add" color="primary" aria-hidden="true" />
+              <IonLabel color="primary">Nouveau sous-projet</IonLabel>
+            </IonItem>
+            <SearchSelect
+              v-if="project.can_update && !children.length && parentChoices.length"
+              :model-value="null"
+              :options="parentChoices"
+              label="Basculer en sous-projet de…"
+              placeholder="Choisir le projet parent"
+              action
+              @select="becomeSubProject"
+            />
+          </template>
+        </IonList>
 
         <IonList v-if="tab === 'info' && (project.links ?? []).length" inset>
           <IonListHeader><IonLabel>Liens</IonLabel></IonListHeader>
@@ -796,6 +893,15 @@ onMounted(async () => {
 .summary h1 {
   font-size: 1.2rem;
   margin: 0;
+}
+
+.parent-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--ion-color-medium);
+  text-decoration: none;
 }
 
 .client {

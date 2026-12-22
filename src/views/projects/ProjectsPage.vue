@@ -99,7 +99,7 @@ async function refreshPage(): Promise<void> {
             <ClientLogo :name="item.name" :url="item.logo_url" :size="44" />
             <div>
               <span class="card-title"><IonIcon v-if="item.is_favorite" :icon="star" color="warning" aria-label="Favori" /> {{ item.name }}</span>
-              <span class="card-sub">{{ item.client?.name }}</span>
+              <span class="card-sub">{{ item.client?.name }}<template v-if="item.parent"> · sous-projet de {{ item.parent.name }}</template></span>
             </div>
           </div>
           <div class="card-meta">
@@ -118,6 +118,7 @@ async function refreshPage(): Promise<void> {
               {{ p.name }}
             </h2>
             <p>{{ p.client?.name }}<template v-if="p.manager"> · {{ p.manager.full_name }}</template></p>
+            <p v-if="p.parent">Sous-projet de {{ p.parent.name }}</p>
           </IonLabel>
           <IonBadge slot="end" :color="projectStatusColor(p.status.value)">{{ p.status.label }}</IonBadge>
         </IonItem>

@@ -63,6 +63,8 @@ export function buildProjectPayload(form: {
   description: string
   latitude: number | null
   longitude: number | null
+  parentId?: number | null
+  clientBranding?: boolean
 }): ProjectPayload {
   return {
     name: form.name.trim(),
@@ -73,6 +75,8 @@ export function buildProjectPayload(form: {
     address: clean(form.address),
     description: clean(form.description),
     ...(form.latitude !== null && form.longitude !== null ? { latitude: form.latitude, longitude: form.longitude } : {}),
+    // Sous-projet : documents au nom du client du parent seulement s'il y a un parent
+    ...(form.parentId ? { parent_id: form.parentId, client_branding: !!form.clientBranding } : {}),
   }
 }
 

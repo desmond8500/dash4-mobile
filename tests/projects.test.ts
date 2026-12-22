@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { visibleTabs } from '../src/tabs'
-import { directionsUrl, fileSize, periodLabel, projectStatusColor } from '../src/utils/projects'
+import { directionsUrl, fileSize, periodLabel, projectStatusColor, subProjects, withPendingParent } from '../src/utils/projects'
+import { buildProjectPayload } from '../src/utils/forms'
+import type { Project } from '@dash4/shared'
 
 describe('projets sur le téléphone', () => {
   it("donne l'itinéraire vers le chantier : GPS d'abord, sinon l'adresse", () => {
@@ -101,5 +103,35 @@ describe('nouveau projet sur le téléphone', () => {
     const project = { id: 7, photo_url: 'https://api.test/storage/projects/photos/a.jpg' } as never
     expect(withPendingPhotoRemoval(project, [{ method: 'DELETE', path: 'projects/7/photo' }])).toMatchObject({ photo_url: null })
     expect(withPendingPhotoRemoval(project, [{ method: 'DELETE', path: 'projects/8/photo' }])).toMatchObject({ photo_url: 'https://api.test/storage/projects/photos/a.jpg' })
+  })
+})
+
+describe('sous-projets', () => {
+  const proj = (id: number, name: string, extra: Partial<Project> = {}) =>
+    ({ id, name, parent_id: null, parent: null, client_branding: false, client: { id: id * 10, name: `Client ${id}` }, ...extra }) as unknown as Project
+
+  it('montre la bascule et le retour en projet principal pas encore envoyés', () => {
+    const parent = proj(1, 'Contrat cadre')
+    const p = proj(2, 'Hôtel')
+    const moved = withPendingParent(p, [{ method: 'PATCH', path: 'projects/2', payload: { parent_id: 1, client_branding: true } }], [parent, p])
+    expect(moved.parent_id).toBe(1)
+    expect(moved.parent).toEqual({ id: 1, name: 'Contrat cadre', client: { id: 10, name: 'Client 1' } })
+    expect(moved.client_branding).toBe(true)
+    const back = withPendingParent(moved, [{ method: 'PATCH', path: 'projects/2', payload: { parent_id: null, client_branding: false } }])
+    expect(back.parent_id).toBeNull()
+    expect(back.parent).toBeNull()
+    // Autre projet ou autre champ : inchangé
+    expect(withPendingParent(p, [{ method: 'PATCH', path: 'projects/3', payload: { parent_id: 1 } }, { method: 'PATCH', path: 'projects/2', payload: { status: 'done' } }])).toBe(p)
+  })
+
+  it('liste les sous-projets par nom', () => {
+    const list = [proj(3, 'Zeta', { parent_id: 1 }), proj(4, 'Alpha', { parent_id: 1 }), proj(5, 'Autre', { parent_id: 2 })]
+    expect(subProjects(list, 1).map((p) => p.name)).toEqual(['Alpha', 'Zeta'])
+  })
+
+  it('envoie le parent et les documents au nom du client seulement pour un sous-projet', () => {
+    const base = { name: ' Hôtel ', clientId: 5, status: 'planned' as const, startDate: '', endDate: '', address: '', description: '', latitude: null, longitude: null }
+    expect(buildProjectPayload({ ...base, parentId: 1, clientBranding: true })).toMatchObject({ parent_id: 1, client_branding: true })
+    expect(buildProjectPayload({ ...base, parentId: null, clientBranding: true })).not.toHaveProperty('parent_id')
   })
 })

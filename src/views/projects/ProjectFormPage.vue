@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   IonBackButton,
@@ -20,12 +20,13 @@ import {
   IonText,
   IonTextarea,
   IonTitle,
+  IonToggle,
   IonToolbar,
   toastController,
   useIonRouter,
 } from '@ionic/vue'
 import { closeCircle, locateOutline } from 'ionicons/icons'
-import { PROJECT_STATUS_LABELS, type ProjectStatus } from '@dash4/shared'
+import { PROJECT_STATUS_LABELS, parentProjectOptions, type ProjectStatus } from '@dash4/shared'
 import SearchSelect, { type SearchOption } from '@/components/SearchSelect.vue'
 import { useClientsStore } from '@/stores/clients'
 import { useProjectsStore } from '@/stores/projects'
@@ -53,6 +54,9 @@ const form = reactive({
   description: '',
   latitude: null as number | null,
   longitude: null as number | null,
+  // Sous-projet (?parent=ID depuis la fiche d'un projet)
+  parentId: route.query.parent ? Number(route.query.parent) : (null as number | null),
+  clientBranding: false,
 })
 const error = ref<string | null>(null)
 const saving = ref(false)
@@ -60,7 +64,22 @@ const locating = ref(false)
 
 onMounted(() => {
   void clients.load()
+  void projects.load()
 })
+
+/** Projets principaux, candidats comme parent. */
+const parentOptions = computed<SearchOption[]>(() =>
+  parentProjectOptions(projects.sorted).map((p) => ({ value: p.id, label: p.name, detail: p.client?.name ?? null })),
+)
+const parentProject = computed(() => projects.sorted.find((p) => p.id === form.parentId) ?? null)
+// Sous-projet : même client que le parent, s'il n'est pas encore choisi
+watch(
+  parentProject,
+  (parent) => {
+    if (parent?.client_id && !form.clientId) form.clientId = parent.client_id
+  },
+  { immediate: true },
+)
 
 const clientOptions = computed<SearchOption[]>(() =>
   clients.sortedClients.map((c) => ({ value: c.id, label: c.name, detail: c.address ?? null })),
@@ -120,7 +139,7 @@ async function save(): Promise<void> {
         <IonButtons slot="start">
           <IonBackButton default-href="/projets" text="Annuler" />
         </IonButtons>
-        <IonTitle>Nouveau projet</IonTitle>
+        <IonTitle>{{ form.parentId ? 'Nouveau sous-projet' : 'Nouveau projet' }}</IonTitle>
         <IonButtons slot="end">
           <IonButton strong :disabled="saving" @click="save">Enregistrer</IonButton>
         </IonButtons>
@@ -134,6 +153,13 @@ async function save(): Promise<void> {
             <IonInput v-model="form.name" label="Nom du projet" label-placement="stacked" required autocapitalize="sentences" placeholder="Vidéosurveillance entrepôt…" />
           </IonItem>
           <SearchSelect v-model="form.clientId" :options="clientOptions" label="Client" placeholder="Choisir le client" :null-label="null" />
+          <SearchSelect v-model="form.parentId" :options="parentOptions" label="Projet parent" placeholder="Aucun (projet principal)" null-label="Aucun (projet principal)" />
+          <IonItem v-if="form.parentId">
+            <IonToggle v-model="form.clientBranding" justify="space-between">
+              Documents au nom de {{ parentProject?.client?.name ?? 'client du parent' }}
+              <IonNote class="toggle-note">à la place de l'entreprise</IonNote>
+            </IonToggle>
+          </IonItem>
           <IonItem>
             <IonSelect v-model="form.status" label="Statut" interface="action-sheet" cancel-text="Annuler">
               <IonSelectOption v-for="[value, label] in statuses" :key="value" :value="value">{{ label }}</IonSelectOption>
@@ -192,6 +218,11 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
+.toggle-note {
+  display: block;
+  font-size: 0.8rem;
+}
+
 .offline {
   display: block;
   margin-top: 0.75rem;

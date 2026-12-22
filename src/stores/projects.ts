@@ -4,7 +4,7 @@ import { ACTIVE_PROJECT_STATUSES, ApiError, PROJECT_STATUS_LABELS, type Project,
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { mergeChanges, pendingCreations, plain } from '@/offline/collection'
-import { withPendingLocation, withPendingPhotoRemoval, withPendingStatus, type ProjectLocation } from '@/utils/projects'
+import { subProjects, withPendingLocation, withPendingParent, withPendingPhotoRemoval, withPendingStatus, type ProjectLocation } from '@/utils/projects'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
 
@@ -78,10 +78,37 @@ export const useProjectsStore = defineStore('projects', () => {
     }
   }
 
-  /** Projet, avec sa localisation et son statut pas encore envoyés. */
+  /** Projet, avec sa localisation, son statut et son projet parent pas encore envoyés. */
   function find(id: number): Project | undefined {
     const project = items.value.find((p) => p.id === id)
-    return project ? withPendingPhotoRemoval(withPendingStatus(withPendingLocation(project, sync.pending), sync.pending), sync.pending) : undefined
+    if (!project) return undefined
+    const result = withPendingParent(withPendingPhotoRemoval(withPendingStatus(withPendingLocation(project, sync.pending), sync.pending), sync.pending), sync.pending, items.value)
+    return { ...result, children_count: childrenOf(id).length }
+  }
+
+  /** Sous-projets d'un projet (y compris les bascules pas encore envoyées). */
+  function childrenOf(parentId: number): Project[] {
+    return subProjects(items.value.map((p) => withPendingParent(p, sync.pending, items.value)), parentId)
+  }
+
+  /**
+   * Projet parent (null : redevient un projet principal) et documents au nom du client du parent,
+   * envoyés par la file d'attente (le dernier choix remplace les précédents pas encore envoyés).
+   */
+  async function setParent(project: Project, parentId: number | null, clientBranding: boolean): Promise<void> {
+    for (const old of sync.pending) {
+      if (old.method === 'PATCH' && old.path === `projects/${project.id}` && !old.lastError && Object.keys(old.payload).every((k) => ['parent_id', 'client_branding'].includes(k))) {
+        await sync.discard(old.id)
+      }
+    }
+    const parent = parentId ? items.value.find((p) => p.id === parentId) : null
+    await sync.enqueue({
+      type: 'project_parent',
+      label: parent ? `Projet ${project.name} : sous-projet de ${parent.name}` : `Projet ${project.name} : projet principal`,
+      method: 'PATCH',
+      path: `projects/${project.id}`,
+      payload: { parent_id: parentId, client_branding: parentId ? clientBranding : false },
+    })
   }
 
   /**
@@ -219,5 +246,5 @@ export const useProjectsStore = defineStore('projects', () => {
   sync.onFlushed(() => void refresh())
   onWipe(reset)
 
-  return { items, sorted, active, syncedAt, loaded, syncing, error, allowed, load, refresh, find, setLocation, setStatus, setPhoto, removePhoto, pendingPhoto, pendingPhotos, ofClient, pendingProjects, createProject, pendingNotes, addNote, reset }
+  return { items, sorted, active, syncedAt, loaded, syncing, error, allowed, load, refresh, find, childrenOf, setParent, setLocation, setStatus, setPhoto, removePhoto, pendingPhoto, pendingPhotos, ofClient, pendingProjects, createProject, pendingNotes, addNote, reset }
 })

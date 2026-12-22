@@ -86,6 +86,33 @@ export function withPendingStatus(project: Project, pending: Array<Pick<OutboxIt
   return result
 }
 
+/**
+ * Sous-projet : projet parent et « documents au nom du client » pas encore envoyés. `projects` sert à
+ * retrouver le nom et le client du nouveau parent.
+ */
+export function withPendingParent(project: Project, pending: Array<Pick<OutboxItem, 'method' | 'path' | 'payload'>>, projects: Project[] = []): Project {
+  let result = project
+  for (const item of pending) {
+    if (item.method !== 'PATCH' || item.path !== `projects/${project.id}`) continue
+    if ('parent_id' in item.payload) {
+      const parentId = (item.payload.parent_id as number | null) ?? null
+      const parent = parentId ? projects.find((p) => p.id === parentId) : null
+      result = {
+        ...result,
+        parent_id: parentId,
+        parent: parent ? { id: parent.id, name: parent.name, client: parent.client ?? null } : parentId && result.parent?.id === parentId ? result.parent : null,
+      }
+    }
+    if ('client_branding' in item.payload) result = { ...result, client_branding: !!item.payload.client_branding }
+  }
+  return result
+}
+
+/** Sous-projets d'un projet, triés par nom. */
+export function subProjects<T extends Pick<Project, 'parent_id' | 'name'>>(projects: T[], parentId: number): T[] {
+  return projects.filter((p) => p.parent_id === parentId).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+}
+
 /** Projet sans sa photo principale quand son retrait attend l'envoi. */
 export function withPendingPhotoRemoval(project: Project, pending: Array<Pick<OutboxItem, 'method' | 'path'>>): Project {
   return pending.some((i) => i.method === 'DELETE' && i.path === `projects/${project.id}/photo`) ? { ...project, photo_url: null } : project
