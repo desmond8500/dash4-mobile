@@ -20,7 +20,6 @@ import {
 import { attachOutline, cameraOutline, sendOutline, timeOutline } from 'ionicons/icons'
 import { createPoller, messageTime, readBy, sameGroup } from '@dash4/shared'
 import type { Document, Message } from '@dash4/shared'
-import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useMessagingStore } from '@/stores/messaging'
 import { useSyncStore } from '@/stores/sync'

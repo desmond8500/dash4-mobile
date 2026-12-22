@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createActions, homeSearch, matches, quickActions } from '../src/utils/home'
+import { homeSearch, matches, quickActions } from '../src/utils/home'
 import type { Article, Client, Project, Quote } from '@dash4/shared'
 
 const client = { id: 1, name: 'Hôtel Téranga', phones: [{ number: '77 123 45 67' }] } as unknown as Client

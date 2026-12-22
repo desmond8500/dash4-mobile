@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import ViewModeButton from '@/components/ViewModeButton.vue'
-import CardList from '@/components/CardList.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { computed, onMounted, ref } from 'vue'
 import {

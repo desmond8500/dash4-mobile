@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue'
 import {
   IonBackButton,
-  IonButton,
   IonButtons,
   IonContent,
   IonHeader,

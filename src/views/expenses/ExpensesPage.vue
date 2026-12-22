@@ -26,7 +26,6 @@ import {
 } from '@ionic/vue'
 import { add, attachOutline, cloudOfflineOutline } from 'ionicons/icons'
 import { formatMoney, type Expense } from '@dash4/shared'
-import { api } from '@/services/api'
 import { useSyncStore } from '@/stores/sync'
 import { openLightbox } from '@/utils/lightbox'
 import { useExpensesStore } from '@/stores/expenses'

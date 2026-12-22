@@ -5,7 +5,6 @@ import { IonButton, IonIcon, IonItem, IonLabel, IonList, IonListHeader, IonNote,
 import { cameraOutline, closeCircle, cloudOfflineOutline, createOutline, sendOutline, trashOutline } from 'ionicons/icons'
 import { filterMentionable, insertMention, mentionedIds, mentionQuery } from '@dash4/shared'
 import type { CommentableType, Mentionable } from '@dash4/shared'
-import { api } from '@/services/api'
 import { useCommentsStore } from '@/stores/comments'
 import { useSyncStore } from '@/stores/sync'
 import { openLightbox, openPhotos } from '@/utils/lightbox'
