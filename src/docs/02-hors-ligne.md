@@ -2,7 +2,7 @@
 
 L'application fonctionne **hors ligne** : ce que votre compte a le droit de voir est copié sur le téléphone, et vos actions sont envoyées dès que le réseau revient.
 
-<!-- mots-clés : offline, synchronisation, sync, file d'attente, en attente d'envoi, wifi, cache, place, préchargement, réseau, tout télécharger, base de données, commentaires, contacts, fiches techniques -->
+<!-- mots-clés : offline, synchronisation, sync, file d'attente, en attente d'envoi, wifi, cache, place, session expirée, photo refusée, réessayer, à vérifier, préchargement, réseau, tout télécharger, base de données, commentaires, contacts, fiches techniques -->
 
 ## Ce qui est gardé sur le téléphone
 
@@ -31,10 +31,29 @@ Un bandeau **Hors ligne** s'affiche tant qu'il n'y a pas de réseau.
 
 ## Suivre la synchronisation
 
-*Profil › Synchronisation* : **Actions en attente**, actions **refusées** par le serveur (avec la raison), **Dernier envoi**.
+*Profil › Envois en attente* ouvre l'écran **Synchronisation** : il montre tout ce qui n'est pas encore sur le serveur, actions et photos. **Envoyer maintenant** lance l'envoi sans attendre.
+
+Un envoi qui échoue ne bloque pas les autres et n'est jamais effacé tout seul :
+
+- **le serveur est indisponible** : l'envoi repart automatiquement plus tard ;
+- **le serveur refuse** (champ invalide, droit retiré, fiche supprimée) : l'envoi passe dans **À vérifier**, avec la raison. Vous pouvez le **Réessayer**, le **Modifier** ou le **Supprimer**.
+
+Un bandeau rouge **à vérifier** s'affiche en haut de l'écran, même avec le réseau. Touchez-le pour ouvrir l'écran.
 
 *Profil › Hors ligne* : **Place maximale** des documents gardés, **Vider** le cache des fichiers.
 
+## Ouvrir un PDF ou un document
+
+Sur Android, les PDF et documents s'ouvrent dans le lecteur du téléphone (Drive, Adobe Reader…). Sans lecteur installé, l'application le signale.
+
+## Photos
+
+Les photos sont gardées sur le téléphone jusqu'à leur arrivée sur le serveur. Elles sont réduites avant l'envoi (2 000 pixels au plus grand côté) : l'envoi est plus rapide et consomme moins de données. Une photo de tâche peut aussi être prise sans réseau.
+
+## Session expirée
+
+Après 30 jours, l'application redemande votre mot de passe. **Rien n'est perdu** : reconnectez-vous avec le même compte et vos envois en attente partent. Si un autre compte se connecte sur ce téléphone, l'application prévient avant d'effacer ce qui n'est pas parti.
+
 ## Sécurité
 
-Seules les données que votre compte peut voir sont stockées. Tout est **effacé à la déconnexion** ou si votre type de compte change.
+Seules les données que votre compte peut voir sont stockées. Tout est **effacé à la déconnexion**, si votre compte est désactivé ou si votre type de compte change.

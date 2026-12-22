@@ -13,6 +13,6 @@ const mode = defineModel<ViewMode>({ required: true })
     :title="mode === 'cards' ? 'Liste' : 'Cartes'"
     @click="mode = mode === 'cards' ? 'table' : 'cards'"
   >
-    <IonIcon slot="icon-only" :icon="mode === 'cards' ? listOutline : gridOutline" />
+    <IonIcon slot="icon-only" :icon="mode === 'cards' ? listOutline : gridOutline" aria-hidden="true" />
   </IonButton>
 </template>

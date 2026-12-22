@@ -6,6 +6,7 @@ import { kv, onWipe } from '@/offline/db'
 import { plain } from '@/offline/collection'
 import { findDirect, mergeThread, unreadTotal, type ConversationKey } from '@/utils/messaging'
 import { useSyncStore } from './sync'
+import { useUploadsStore } from './uploads'
 
 const LIST_KEY = 'messaging.conversations'
 const USERS_KEY = 'messaging.users'
@@ -26,6 +27,7 @@ interface Thread {
  */
 export const useMessagingStore = defineStore('messaging', () => {
   const sync = useSyncStore()
+  const uploads = useUploadsStore()
   const conversations = ref<Conversation[]>([])
   const users = ref<MessagingUser[]>([])
   const threads = ref<Record<number, Thread>>({})
@@ -137,7 +139,7 @@ export const useMessagingStore = defineStore('messaging', () => {
       payload: { body: text || null, with_files: photos.length > 0 },
     })
     if (photos.length) {
-      await Promise.all(photos.map((p, i) => kv.set(photoKey(item.id, i), p)))
+      await Promise.all(photos.map((p, i) => uploads.keep(photoKey(item.id, i), p, `Photo de message${text ? ` : ${text.slice(0, 40)}` : ''}`)))
       pendingPhotos.value = { ...pendingPhotos.value, [item.id]: { conversation: id, count: photos.length } }
       await kv.set(PHOTOS_KEY, plain(pendingPhotos.value))
     }
@@ -149,11 +151,11 @@ export const useMessagingStore = defineStore('messaging', () => {
       if (!id) continue
       const message = thread(id).items.find((m) => m.client_uuid === uuid)
       if (!message) continue
+      let complete = true
       for (let i = 0; i < p.count; i++) {
-        const blob = await kv.get<Blob>(photoKey(uuid, i))
-        if (blob) await api.documents.upload('messages', message.id, blob, `photo-${i + 1}.jpg`)
-        await kv.delete(photoKey(uuid, i))
+        if (!(await uploads.attempt(photoKey(uuid, i), 'Photo de message', (blob) => api.documents.upload('messages', message.id, blob, `photo-${i + 1}.jpg`)))) complete = false
       }
+      if (!complete) continue
       const rest = { ...pendingPhotos.value }
       delete rest[uuid]
       pendingPhotos.value = rest
@@ -215,6 +217,7 @@ export const useMessagingStore = defineStore('messaging', () => {
     loaded = false
   }
 
+  uploads.onRetry(() => void load().then(uploadPhotos).catch(() => undefined))
   sync.onFlushed(() => {
     void refresh()
     void uploadPhotos().catch(() => undefined)

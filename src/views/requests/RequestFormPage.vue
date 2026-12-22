@@ -133,7 +133,7 @@ async function save(): Promise<void> {
           <IonItem v-if="selectedClient">
             <IonLabel>{{ selectedClient.name }}</IonLabel>
             <IonButton slot="end" fill="clear" color="medium" aria-label="Retirer le client" @click="form.clientId = null">
-              <IonIcon slot="icon-only" :icon="closeCircle" />
+              <IonIcon slot="icon-only" :icon="closeCircle" aria-hidden="true" />
             </IonButton>
           </IonItem>
           <template v-else>

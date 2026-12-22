@@ -6,6 +6,7 @@ import { kv, onWipe } from '@/offline/db'
 import { mergeChanges, pendingCreations, plain } from '@/offline/collection'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
+import { useUploadsStore } from './uploads'
 import { decideLocally } from '@/utils/expenses'
 
 const ITEMS_KEY = 'expenses.items'
@@ -24,6 +25,7 @@ export const EXPENSE_PERMISSIONS = ['accounting.view', 'accounting.view.own']
 export const useExpensesStore = defineStore('expenses', () => {
   const auth = useAuthStore()
   const sync = useSyncStore()
+  const uploads = useUploadsStore()
 
   const items = ref<Expense[]>([])
   const categories = ref<ExpenseCategory[]>([])
@@ -91,13 +93,12 @@ export const useExpensesStore = defineStore('expenses', () => {
     for (const uuid of [...pendingReceipts.value]) {
       const expense = items.value.find((e) => e.client_uuid === uuid)
       if (!expense) continue
-      const blob = await kv.get<Blob>(receiptKey(uuid))
-      if (blob) {
+      const done = await uploads.attempt(receiptKey(uuid), `Justificatif : ${expense.label}`, async (blob) => {
         const updated = await api.expenses.uploadReceipt(expense.id, blob, 'justificatif.jpg')
         items.value = items.value.map((e) => (e.id === updated.id ? updated : e))
         await kv.set(ITEMS_KEY, plain(items.value))
-      }
-      await kv.delete(receiptKey(uuid))
+      })
+      if (!done) continue
       pendingReceipts.value = pendingReceipts.value.filter((u) => u !== uuid)
       await kv.set(RECEIPTS_KEY, [...pendingReceipts.value])
     }
@@ -113,7 +114,7 @@ export const useExpensesStore = defineStore('expenses', () => {
       payload: { ...payload },
     })
     if (receipt) {
-      await kv.set(receiptKey(item.id), receipt)
+      await uploads.keep(receiptKey(item.id), receipt, `Justificatif : ${payload.label}`)
       pendingReceipts.value = [...pendingReceipts.value, item.id]
       await kv.set(RECEIPTS_KEY, [...pendingReceipts.value])
     }
@@ -148,6 +149,7 @@ export const useExpensesStore = defineStore('expenses', () => {
     loaded.value = false
   }
 
+  uploads.onRetry(() => void load().then(uploadReceipts).catch(() => undefined))
   sync.onFlushed(() => void refresh().catch(() => undefined))
   onWipe(reset)
 

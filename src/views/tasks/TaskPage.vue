@@ -33,6 +33,7 @@ import { addOutline, calendarOutline, cameraOutline, cloudOfflineOutline, naviga
 import type { Note, TaskStatus } from '@dash4/shared'
 import { api } from '@/services/api'
 import { useSyncStore } from '@/stores/sync'
+import { useUploadsStore } from '@/stores/uploads'
 import { useTasksStore } from '@/stores/tasks'
 import { useAuthStore } from '@/stores/auth'
 import { pendingCreations } from '@/offline/collection'
@@ -44,6 +45,7 @@ import PullToRefresh from '@/components/PullToRefresh.vue'
 const props = defineProps<{ id: string }>()
 const store = useTasksStore()
 const sync = useSyncStore()
+const uploads = useUploadsStore()
 const auth = useAuthStore()
 
 const task = computed(() => store.find(Number(props.id)) ?? null)
@@ -166,20 +168,18 @@ async function addNote(): Promise<void> {
   note.value = ''
 }
 
-/** Photo : envoyée tout de suite (il faut le réseau). */
+/** Photo : gardée sur le téléphone et envoyée dès que possible, même prise sans réseau. */
 async function onPhoto(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
   if (!file || !task.value) return
-  if (!sync.online) {
-    await toast("Pas de réseau : prenez la photo plus tard, ou notez ce que vous avez vu.", 'warning')
-    return
-  }
   uploading.value = true
   try {
-    await api.documents.upload('tasks', task.value.id, file, file.name || 'photo.jpg', `Photo — ${task.value.title}`)
-    await toast('Photo ajoutée.')
+    const name = `Photo — ${task.value.title}`
+    await uploads.keep(`tasks.photo.${globalThis.crypto.randomUUID()}`, file, name, { type: 'tasks', id: task.value.id, filename: 'photo.jpg', name })
+    if (sync.online) await uploads.flushTargets().catch(() => undefined)
+    await toast(uploads.pendingFor('tasks', task.value.id) ? "Photo gardée : elle partira dès que possible." : 'Photo ajoutée.')
   } catch (e) {
     await toast((e as Error).message, 'danger')
   } finally {
@@ -229,7 +229,7 @@ async function onPhoto(event: Event): Promise<void> {
             <IonNote slot="end" :color="task.is_overdue ? 'danger' : undefined">{{ new Date(`${task.due_date}T00:00:00`).toLocaleDateString('fr-FR') }}</IonNote>
           </IonItem>
           <IonItem v-if="task.can.update" button :detail="false" @click="editDates">
-            <IonIcon slot="start" :icon="calendarOutline" color="primary" />
+            <IonIcon slot="start" :icon="calendarOutline" color="primary" aria-hidden="true" />
             <IonLabel color="primary">{{ task.starts_at || task.due_date ? 'Modifier les dates' : 'Planifier ou ajouter une échéance' }}</IonLabel>
           </IonItem>
           <IonItem v-if="task.project"><IonLabel>Projet</IonLabel><IonNote slot="end">{{ task.project.name }}</IonNote></IonItem>
@@ -241,7 +241,7 @@ async function onPhoto(event: Event): Promise<void> {
             </IonLabel>
           </IonItem>
           <IonItem v-if="mapUrl" :href="mapUrl" target="_blank" detail>
-            <IonIcon slot="start" :icon="navigateOutline" color="primary" />
+            <IonIcon slot="start" :icon="navigateOutline" color="primary" aria-hidden="true" />
             <IonLabel>Itinéraire</IonLabel>
           </IonItem>
           <IonItem v-if="task.assignees?.length">
@@ -275,7 +275,7 @@ async function onPhoto(event: Event): Promise<void> {
             </IonItemOptions>
           </IonItemSliding>
           <IonItem v-if="task.can.progress" lines="none">
-            <IonIcon slot="start" :icon="addOutline" color="primary" />
+            <IonIcon slot="start" :icon="addOutline" color="primary" aria-hidden="true" />
             <IonInput
               v-model="newSubtask"
               aria-label="Nouvelle sous-tâche"
@@ -300,15 +300,19 @@ async function onPhoto(event: Event): Promise<void> {
               <IonButton slot="end" fill="clear" :disabled="!note.trim()" @click="addNote">Ajouter</IonButton>
             </IonItem>
             <IonItem lines="none">
-              <IonIcon slot="start" :icon="cameraOutline" color="primary" />
+              <IonIcon slot="start" :icon="cameraOutline" color="primary" aria-hidden="true" />
               <label class="photo">
                 {{ uploading ? 'Envoi…' : 'Prendre une photo' }}
                 <input type="file" accept="image/*" capture="environment" hidden :disabled="uploading" @change="onPhoto" />
               </label>
             </IonItem>
           </template>
+          <IonItem v-if="uploads.pendingFor('tasks', task.id)" lines="none">
+            <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" aria-hidden="true" />
+            <IonNote>{{ uploads.pendingFor('tasks', task.id) }} photo(s) en attente d'envoi</IonNote>
+          </IonItem>
           <IonItem v-for="p in pendingNotes" :key="p.id">
-            <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" />
+            <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" aria-hidden="true" />
             <IonLabel class="ion-text-wrap"><p>{{ p.payload.body }}</p></IonLabel>
           </IonItem>
           <IonItem v-for="n in notes" :key="n.id">

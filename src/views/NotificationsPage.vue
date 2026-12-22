@@ -64,7 +64,7 @@ async function refreshPage(): Promise<void> {
         <IonTitle>Notifications</IonTitle>
         <IonButtons slot="end">
           <IonButton :disabled="!store.unread.length" aria-label="Tout marquer comme lu" @click="markAllRead">
-            <IonIcon slot="icon-only" :icon="checkmarkDoneOutline" />
+            <IonIcon slot="icon-only" :icon="checkmarkDoneOutline" aria-hidden="true" />
           </IonButton>
         </IonButtons>
       </IonToolbar>
@@ -90,7 +90,7 @@ async function refreshPage(): Promise<void> {
       <PullToRefresh :refresh="refreshPage" />
 
       <button v-for="n in shown" :key="n.id" type="button" class="notif" :class="[`notif--${notificationFamily(n)}`, { unread: !n.read_at }]" @click="open(n)">
-        <span class="notif-icon" aria-hidden="true"><IonIcon :icon="iconOf(n)" /></span>
+        <span class="notif-icon" aria-hidden="true"><IonIcon :icon="iconOf(n)" aria-hidden="true" /></span>
         <span class="notif-text">
           <span class="notif-title">{{ n.title }}</span>
           <span class="notif-body">{{ n.body }}</span>

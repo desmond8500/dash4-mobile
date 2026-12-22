@@ -123,13 +123,13 @@ async function send(): Promise<void> {
             <IonInput v-model="typed.to" type="email" inputmode="email" label="À" label-placement="stacked" placeholder="adresse@exemple.sn" @keyup.enter="addTyped('to')" @ion-blur="addTyped('to')" />
           </IonItem>
           <div v-if="to.length" class="chips ion-padding-horizontal">
-            <IonChip v-for="e in to" :key="e" @click="to = to.filter((x) => x !== e)">{{ e }}<IonIcon :icon="closeCircle" /></IonChip>
+            <IonChip v-for="e in to" :key="e" @click="to = to.filter((x) => x !== e)">{{ e }}<IonIcon :icon="closeCircle" aria-hidden="true" /></IonChip>
           </div>
           <IonItem>
             <IonInput v-model="typed.cc" type="email" inputmode="email" label="Copie" label-placement="stacked" @keyup.enter="addTyped('cc')" @ion-blur="addTyped('cc')" />
           </IonItem>
           <div v-if="cc.length" class="chips ion-padding-horizontal">
-            <IonChip v-for="e in cc" :key="e" @click="cc = cc.filter((x) => x !== e)">{{ e }}<IonIcon :icon="closeCircle" /></IonChip>
+            <IonChip v-for="e in cc" :key="e" @click="cc = cc.filter((x) => x !== e)">{{ e }}<IonIcon :icon="closeCircle" aria-hidden="true" /></IonChip>
           </div>
           <IonItem><IonInput v-model="subject" label="Objet" label-placement="stacked" /></IonItem>
           <IonItem><IonTextarea v-model="message" label="Message" label-placement="stacked" :auto-grow="true" :rows="6" /></IonItem>

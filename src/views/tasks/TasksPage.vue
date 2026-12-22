@@ -7,8 +7,6 @@ import {
   IonButton,
   IonButtons,
   IonContent,
-  IonFab,
-  IonFabButton,
   IonHeader,
   IonIcon,
   IonItem,
@@ -42,6 +40,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useSyncStore } from '@/stores/sync'
 import { useTasksStore } from '@/stores/tasks'
 import { groupTasks, isoDay, taskPill, type TaskSort } from '@/utils/tasks'
+import { useProgressive } from '@/composables/useProgressive'
+import LoadMore from '@/components/LoadMore.vue'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /**
@@ -69,6 +69,13 @@ const base = computed(() =>
     : source.value,
 )
 const groups = computed(() => groupTasks(base.value, today, { sort: sort.value, showDone: showDone.value }))
+const flat = computed(() => groups.value.flatMap((g) => g.tasks))
+// Longue liste : la suite s'affiche au défilement
+const { visible, hasMore, more } = useProgressive(flat, () => [query.value, sort.value, showDone.value, scope.value])
+const shownGroups = computed(() => {
+  const ids = new Set(visible.value.map((t) => t.id))
+  return groups.value.map((g) => ({ ...g, total: g.tasks.length, tasks: g.tasks.filter((t) => ids.has(t.id)) })).filter((g) => g.tasks.length)
+})
 const openCount = computed(() => groups.value.filter((g) => g.key !== 'done').reduce((n, g) => n + g.tasks.length, 0))
 
 const subtitle = (t: Task) =>
@@ -104,9 +111,9 @@ const initials = (name: string) =>
         <IonButtons slot="end">
           <ViewModeButton v-model="viewMode" />
           <IonButton id="tasks-menu" aria-label="Options">
-            <IonIcon slot="icon-only" :icon="ellipsisHorizontalCircleOutline" />
+            <IonIcon slot="icon-only" :icon="ellipsisHorizontalCircleOutline" aria-hidden="true" />
           </IonButton>
-        </IonButtons>
+        <IonButton v-if="auth.can('tasks.create')" aria-label="Nouvelle tâche" :router-link="{ name: 'task-new' }"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton></IonButtons>
       </IonToolbar>
       <IonToolbar>
         <IonSearchbar v-model="query" :debounce="150" placeholder="Tâche, projet, personne…" aria-label="Rechercher" />
@@ -116,24 +123,24 @@ const initials = (name: string) =>
     <IonPopover trigger="tasks-menu" trigger-action="click" :dismiss-on-select="true" alignment="end" class="tasks-menu">
       <IonList lines="none">
         <IonItem button :detail="false" @click="sort = sort === 'time' ? 'priority' : 'time'">
-          <IonIcon slot="start" :icon="funnelOutline" color="primary" />
+          <IonIcon slot="start" :icon="funnelOutline" color="primary" aria-hidden="true" />
           <IonLabel>Trier par</IonLabel>
           <IonNote slot="end" color="primary">{{ sort === 'time' ? 'Heure' : 'Priorité' }}</IonNote>
         </IonItem>
         <IonItem button :detail="false" @click="showDone = !showDone">
-          <IonIcon slot="start" :icon="showDone ? eyeOffOutline : eyeOutline" color="primary" />
+          <IonIcon slot="start" :icon="showDone ? eyeOffOutline : eyeOutline" color="primary" aria-hidden="true" />
           <IonLabel>{{ showDone ? 'Masquer les terminées' : 'Afficher les terminées' }}</IonLabel>
         </IonItem>
         <IonItem v-if="canSeeAll" button :detail="false" @click="scope = scope === 'mine' ? 'all' : 'mine'">
-          <IonIcon slot="start" :icon="scope === 'mine' ? peopleOutline : personOutline" color="primary" />
+          <IonIcon slot="start" :icon="scope === 'mine' ? peopleOutline : personOutline" color="primary" aria-hidden="true" />
           <IonLabel>{{ scope === 'mine' ? "Toute l'équipe" : 'Seulement les miennes' }}</IonLabel>
         </IonItem>
         <IonItem button :detail="false" @click="router.push({ name: 'home' })">
-          <IonIcon slot="start" :icon="checkmarkDoneOutline" color="primary" />
+          <IonIcon slot="start" :icon="checkmarkDoneOutline" color="primary" aria-hidden="true" />
           <IonLabel>Planning de la semaine</IonLabel>
         </IonItem>
         <IonItem button :detail="false" @click="router.push({ name: 'notifications' })">
-          <IonIcon slot="start" :icon="notificationsOutline" color="primary" />
+          <IonIcon slot="start" :icon="notificationsOutline" color="primary" aria-hidden="true" />
           <IonLabel>Notifications</IonLabel>
         </IonItem>
       </IonList>
@@ -147,9 +154,9 @@ const initials = (name: string) =>
         <template v-if="sort === 'priority'"> · par priorité</template>
       </p>
 
-      <section v-for="g in groups" :key="g.key" class="group">
+      <section v-for="g in shownGroups" :key="g.key" class="group">
         <h2 class="group-title" :class="{ late: g.key === 'late', done: g.key === 'done' }">
-          {{ g.label }} <span class="group-count">{{ g.tasks.length }}</span>
+          {{ g.label }} <span class="group-count">{{ g.total }}</span>
         </h2>
         <div class="task-grid" :class="{ grid: viewMode === 'cards' }">
           <article
@@ -168,7 +175,7 @@ const initials = (name: string) =>
               :aria-label="t.status.value === 'done' ? `Rouvrir « ${t.title} »` : `Terminer « ${t.title} »`"
               @click.stop="toggleDone(t)"
             >
-              <IonIcon :icon="t.status.value === 'done' ? checkmarkCircle : ellipseOutline" />
+              <IonIcon :icon="t.status.value === 'done' ? checkmarkCircle : ellipseOutline" aria-hidden="true" />
             </button>
             <div class="task-body">
               <span class="task-title">
@@ -189,6 +196,7 @@ const initials = (name: string) =>
           </article>
         </div>
       </section>
+      <LoadMore :has-more="hasMore" @more="more" />
 
       <div v-if="!groups.length" class="ion-padding ion-text-center">
         <IonText color="medium">
@@ -196,9 +204,6 @@ const initials = (name: string) =>
         </IonText>
       </div>
       <p v-if="!sync.online" class="ion-text-center offline-note"><IonText color="medium">Hors ligne : les tâches terminées partiront au retour du réseau.</IonText></p>
-      <IonFab v-if="auth.can('tasks.create')" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton aria-label="Nouvelle tâche" :router-link="{ name: 'task-new' }"><IonIcon :icon="add" /></IonFabButton>
-      </IonFab>
     </IonContent>
   </IonPage>
 </template>
@@ -281,7 +286,7 @@ const initials = (name: string) =>
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 .avatars {
@@ -298,7 +303,7 @@ const initials = (name: string) =>
   border-radius: 50%;
   background: var(--ion-color-primary);
   color: var(--ion-color-primary-contrast);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 800;
 }
 .task-card:active {

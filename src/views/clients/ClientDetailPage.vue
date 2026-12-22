@@ -140,7 +140,7 @@ onMounted(() => {
         <IonTitle>{{ client?.name ?? 'Client' }}</IonTitle>
         <IonButtons v-if="client && canEdit" slot="end">
           <IonButton :router-link="{ name: 'client-edit', params: { id: client.id } }" aria-label="Modifier le client">
-            <IonIcon slot="icon-only" :icon="createOutline" />
+            <IonIcon slot="icon-only" :icon="createOutline" aria-hidden="true" />
           </IonButton>
         </IonButtons>
       </IonToolbar>
@@ -222,7 +222,7 @@ onMounted(() => {
               v-if="auth.can('client_requests.create')"
               :router-link="{ name: 'client-request-new', query: { client_id: client.id } }"
             >
-              <IonIcon slot="start" :icon="addCircleOutline" />
+              <IonIcon slot="start" :icon="addCircleOutline" aria-hidden="true" />
               Noter
             </IonButton>
           </IonListHeader>
@@ -263,7 +263,7 @@ onMounted(() => {
               v-if="auth.can('clients.create')"
               :router-link="{ name: 'contact-new', params: { id: client.id } }"
             >
-              <IonIcon slot="start" :icon="personAddOutline" />
+              <IonIcon slot="start" :icon="personAddOutline" aria-hidden="true" />
               Ajouter
             </IonButton>
           </IonListHeader>
@@ -287,10 +287,10 @@ onMounted(() => {
               </div>
               <div v-if="contactPhones(item).length || contactEmails(item).length" class="badge-channels">
                 <IonButton v-if="contactPhones(item)[0]" size="small" fill="outline" :href="telHref(contactPhones(item)[0]!)">
-                  <IonIcon slot="start" :icon="callOutline" /> Appeler
+                  <IonIcon slot="start" :icon="callOutline" aria-hidden="true" /> Appeler
                 </IonButton>
                 <IonButton v-if="contactEmails(item)[0]" size="small" fill="outline" :href="mailHref(contactEmails(item)[0]!)">
-                  <IonIcon slot="start" :icon="mailOutline" /> E-mail
+                  <IonIcon slot="start" :icon="mailOutline" aria-hidden="true" /> E-mail
                 </IonButton>
                 <IonButton
                   v-if="canEdit"
@@ -299,7 +299,7 @@ onMounted(() => {
                   :router-link="{ name: 'contact-edit', params: { id: client.id, contactId: item.id } }"
                   :aria-label="`Modifier ${item.full_name}`"
                 >
-                  <IonIcon slot="icon-only" :icon="createOutline" />
+                  <IonIcon slot="icon-only" :icon="createOutline" aria-hidden="true" />
                 </IonButton>
               </div>
             </template>
@@ -325,7 +325,7 @@ onMounted(() => {
               :href="telHref(contactPhones(contact)[0]!)"
               aria-label="Appeler"
             >
-              <IonIcon slot="icon-only" :icon="callOutline" />
+              <IonIcon slot="icon-only" :icon="callOutline" aria-hidden="true" />
             </IonButton>
             <IonButton
               v-if="canEdit"
@@ -334,7 +334,7 @@ onMounted(() => {
               :router-link="{ name: 'contact-edit', params: { id: client.id, contactId: contact.id } }"
               :aria-label="`Modifier ${contact.full_name}`"
             >
-              <IonIcon slot="icon-only" :icon="createOutline" />
+              <IonIcon slot="icon-only" :icon="createOutline" aria-hidden="true" />
             </IonButton>
           </IonItem>
 
@@ -362,7 +362,7 @@ onMounted(() => {
   padding: 1rem;
 }
 .edit-pending {
-  color: var(--ion-color-warning-shade);
+  color: var(--tyto-warning-text);
 }
 .edit-error {
   color: var(--ion-color-danger);

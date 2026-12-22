@@ -384,6 +384,11 @@ export const router = createRouter({
           component: () => import('@/views/ProfilePage.vue'),
         },
         {
+          path: 'synchronisation',
+          name: 'sync',
+          component: () => import('@/views/sync/SyncPage.vue'),
+        },
+        {
           path: 'notifications',
           name: 'notifications',
           component: () => import('@/views/NotificationsPage.vue'),
@@ -406,8 +411,9 @@ router.beforeEach(async (to) => {
   })
 })
 
-onUnauthorized(() => {
-  void useAuthStore()
-    .clear()
+// Session expirée : on garde tout sur le téléphone ; compte désactivé : tout est effacé
+onUnauthorized((reason) => {
+  const auth = useAuthStore()
+  void (reason === 'disabled' ? auth.clear() : auth.expire())
     .then(() => router.replace({ name: 'login' }))
 })

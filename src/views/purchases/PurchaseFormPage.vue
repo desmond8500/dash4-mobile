@@ -127,12 +127,12 @@ async function save(): Promise<void> {
               label-placement="stacked"
               :label="line.articleId ? articleName(line.articleId) : line.designation"
             />
-            <IonButton slot="end" fill="clear" color="danger" aria-label="Retirer la ligne" @click="form.lines.splice(i, 1)"><IonIcon :icon="trashOutline" /></IonButton>
+            <IonButton slot="end" fill="clear" color="danger" aria-label="Retirer la ligne" @click="form.lines.splice(i, 1)"><IonIcon :icon="trashOutline" aria-hidden="true" /></IonButton>
           </IonItem>
           <SearchSelect v-if="stock.allowed()" :model-value="null" label="Ajouter un article du stock" placeholder="Rechercher un article" :options="articleOptions" action @select="addArticle" />
           <IonItem>
             <IonInput v-model="freeLine" label="… ou une ligne libre" label-placement="stacked" placeholder="Transport, frais…" @keyup.enter="addFree" />
-            <IonButton slot="end" fill="clear" :disabled="!freeLine.trim()" aria-label="Ajouter la ligne" @click="addFree"><IonIcon :icon="addOutline" /></IonButton>
+            <IonButton slot="end" fill="clear" :disabled="!freeLine.trim()" aria-label="Ajouter la ligne" @click="addFree"><IonIcon :icon="addOutline" aria-hidden="true" /></IonButton>
           </IonItem>
         </IonList>
 

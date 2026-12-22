@@ -39,11 +39,11 @@ onMounted(async () => {
         <IonNote v-if="link.role" slot="end">{{ link.role }}</IonNote>
       </IonItem>
       <IonItem v-for="p in contactChannels(link.contact).phones" :key="`p-${link.id}-${p}`" :href="telHref(p)" lines="none" :detail="false">
-        <IonIcon slot="start" :icon="callOutline" />
+        <IonIcon slot="start" :icon="callOutline" aria-hidden="true" />
         <IonLabel>{{ p }}</IonLabel>
       </IonItem>
       <IonItem v-for="m in contactChannels(link.contact).emails" :key="`m-${link.id}-${m}`" :href="mailHref(m)" lines="none" :detail="false">
-        <IonIcon slot="start" :icon="mailOutline" />
+        <IonIcon slot="start" :icon="mailOutline" aria-hidden="true" />
         <IonLabel>{{ m }}</IonLabel>
       </IonItem>
     </template>

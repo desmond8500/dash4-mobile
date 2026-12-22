@@ -196,7 +196,7 @@ async function save(): Promise<void> {
               <h3>{{ form.latitude }}, {{ form.longitude }}</h3>
             </IonLabel>
             <IonButton slot="end" fill="clear" color="medium" aria-label="Retirer la position" @click="(form.latitude = null), (form.longitude = null)">
-              <IonIcon slot="icon-only" :icon="closeCircle" />
+              <IonIcon slot="icon-only" :icon="closeCircle" aria-hidden="true" />
             </IonButton>
           </IonItem>
         </IonList>

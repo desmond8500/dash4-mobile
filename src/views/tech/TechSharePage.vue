@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { openBlob } from '@/utils/openBlob'
 import { computed, onMounted, ref, watch } from 'vue'
 import {
   IonBackButton,
@@ -14,6 +15,7 @@ import {
   IonText,
   IonTitle,
   IonToolbar,
+  toastController,
 } from '@ionic/vue'
 import { api } from '@/services/api'
 import { useSyncStore } from '@/stores/sync'
@@ -46,9 +48,9 @@ watch(() => store.now, () => void store.purge())
 async function openFile(doc: { id: number; name: string; download_path: string }): Promise<void> {
   opening.value = doc.id
   try {
-    const url = URL.createObjectURL(await api.documents.download(doc))
-    window.open(url, '_blank')
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    await openBlob(await api.documents.download(doc), doc.name)
+  } catch (e) {
+    await (await toastController.create({ message: (e as Error).message, duration: 3500, color: 'danger' })).present()
   } finally {
     opening.value = null
   }

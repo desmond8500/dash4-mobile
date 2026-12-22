@@ -193,7 +193,7 @@ async function save(): Promise<void> {
               <input type="file" accept="image/*" capture="environment" hidden @change="onPhoto" />
             </label>
           </IonItem>
-          <img v-if="preview" :src="preview" alt="" class="preview" @click="openLightbox([{ src: preview!, caption: 'Justificatif' }])" />
+          <img v-if="preview" :src="preview" alt="" class="preview" @click="openLightbox([{ src: preview!, caption: 'Justificatif' }])" loading="lazy" />
         </IonList>
 
         <div v-if="error" class="ion-padding-horizontal"><IonText color="danger"><p>{{ error }}</p></IonText></div>

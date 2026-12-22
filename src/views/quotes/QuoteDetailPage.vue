@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { openBlob } from '@/utils/openBlob'
 import LinkedContacts from '@/components/LinkedContacts.vue'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { computed, onMounted, ref } from 'vue'
@@ -85,9 +86,7 @@ async function openQuantities(sectionId?: number): Promise<void> {
       blob = await api.quotes.quantities(quote.value.id, { sectionId })
       await keepFile(fileKey, `Quantitatif ${quote.value.number}`, blob).catch(() => false)
     }
-    const url = URL.createObjectURL(blob)
-    window.open(url, '_blank')
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    await openBlob(blob, `Quantitatif ${quote.value.number}`)
   } catch (e) {
     void toast((e as Error).message, 'danger')
   } finally {

@@ -191,25 +191,25 @@ function openEquipment(id: number): void {
         <IonButtons slot="start"><IonBackButton :default-href="`/chantier/${props.projectId}`" text="Retour" /></IonButtons>
         <IonTitle>{{ plan?.name ?? 'Plan' }}</IonTitle>
         <IonButtons slot="end">
-          <IonButton aria-label="Chercher sur le plan" @click="panel = 'search'"><IonIcon slot="icon-only" :icon="searchOutline" /></IonButton>
-          <IonButton v-if="layers.length > 1" aria-label="Calques" @click="panel = 'layers'"><IonIcon slot="icon-only" :icon="layersOutline" /></IonButton>
-          <IonButton v-if="legend.length" aria-label="Légende" @click="panel = 'legend'"><IonIcon slot="icon-only" :icon="listOutline" /></IonButton>
+          <IonButton aria-label="Chercher sur le plan" @click="panel = 'search'"><IonIcon slot="icon-only" :icon="searchOutline" aria-hidden="true" /></IonButton>
+          <IonButton v-if="layers.length > 1" aria-label="Calques" @click="panel = 'layers'"><IonIcon slot="icon-only" :icon="layersOutline" aria-hidden="true" /></IonButton>
+          <IonButton v-if="legend.length" aria-label="Légende" @click="panel = 'legend'"><IonIcon slot="icon-only" :icon="listOutline" aria-hidden="true" /></IonButton>
         </IonButtons>
       </IonToolbar>
       <IonToolbar v-if="image" class="tools">
         <IonButtons slot="start">
           <template v-if="image.pages > 1">
-            <IonButton :disabled="page <= 1" aria-label="Page précédente" @click="render(page - 1)"><IonIcon slot="icon-only" :icon="chevronBack" /></IonButton>
+            <IonButton :disabled="page <= 1" aria-label="Page précédente" @click="render(page - 1)"><IonIcon slot="icon-only" :icon="chevronBack" aria-hidden="true" /></IonButton>
             <span class="page">{{ page }} / {{ image.pages }}</span>
-            <IonButton :disabled="page >= image.pages" aria-label="Page suivante" @click="render(page + 1)"><IonIcon slot="icon-only" :icon="chevronForward" /></IonButton>
+            <IonButton :disabled="page >= image.pages" aria-label="Page suivante" @click="render(page + 1)"><IonIcon slot="icon-only" :icon="chevronForward" aria-hidden="true" /></IonButton>
           </template>
           <span v-else class="page">{{ markers.length }} repère{{ markers.length > 1 ? 's' : '' }}</span>
         </IonButtons>
         <IonButtons slot="end">
-          <IonButton :disabled="zoom <= MIN_ZOOM" aria-label="Dézoomer" @click="setZoom(zoom / 1.5)"><IonIcon slot="icon-only" :icon="remove" /></IonButton>
+          <IonButton :disabled="zoom <= MIN_ZOOM" aria-label="Dézoomer" @click="setZoom(zoom / 1.5)"><IonIcon slot="icon-only" :icon="remove" aria-hidden="true" /></IonButton>
           <span class="page">{{ Math.round(zoom * 100) }} %</span>
-          <IonButton :disabled="zoom >= MAX_ZOOM" aria-label="Zoomer" @click="setZoom(zoom * 1.5)"><IonIcon slot="icon-only" :icon="add" /></IonButton>
-          <IonButton :disabled="zoom === 1" aria-label="Vue entière" @click="setZoom(1)"><IonIcon slot="icon-only" :icon="contractOutline" /></IonButton>
+          <IonButton :disabled="zoom >= MAX_ZOOM" aria-label="Zoomer" @click="setZoom(zoom * 1.5)"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton>
+          <IonButton :disabled="zoom === 1" aria-label="Vue entière" @click="setZoom(1)"><IonIcon slot="icon-only" :icon="contractOutline" aria-hidden="true" /></IonButton>
         </IonButtons>
       </IonToolbar>
     </IonHeader>
@@ -226,7 +226,7 @@ function openEquipment(id: number): void {
         @click="onTap"
       >
         <div ref="stage" class="stage" :style="{ width: `${zoom * 100}%` }">
-          <img :src="image.url" :alt="plan?.name" draggable="false" />
+          <img :src="image.url" :alt="plan?.name" draggable="false" loading="lazy" />
           <button
             v-for="m in markers"
             :key="m.id"
@@ -374,7 +374,7 @@ function openEquipment(id: number): void {
   top: 100%;
   transform: translateX(-50%);
   white-space: nowrap;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   color: #111827;
   background: rgb(255 255 255 / 0.85);

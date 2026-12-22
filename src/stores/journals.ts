@@ -6,6 +6,7 @@ import { kv, onWipe } from '@/offline/db'
 import { mergeChanges, pendingCreations, plain } from '@/offline/collection'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
+import { useUploadsStore } from './uploads'
 import { applyJournalChanges, normalizePendingPhotos, photoTarget, type ParticipantDraft } from '@/utils/journals'
 
 const ITEMS_KEY = 'journals.items'
@@ -33,6 +34,7 @@ export const JOURNAL_PERMISSIONS = ['journals.view', 'journals.view.own']
 export const useJournalsStore = defineStore('journals', () => {
   const auth = useAuthStore()
   const sync = useSyncStore()
+  const uploads = useUploadsStore()
 
   const items = ref<Journal[]>([])
   const syncedAt = ref<string | null>(null)
@@ -87,9 +89,7 @@ export const useJournalsStore = defineStore('journals', () => {
     let uploaded = false
     // Photos ajoutées en modifiant un rapport
     for (const u of [...pendingUploads.value]) {
-      const blob = await kv.get<Blob>(uploadKey(u.key))
-      if (blob) await api.documents.upload(u.type, u.id, blob, `${u.name}.jpg`, u.name)
-      await kv.delete(uploadKey(u.key))
+      if (!(await uploads.attempt(uploadKey(u.key), u.name, (blob) => api.documents.upload(u.type, u.id, blob, `${u.name}.jpg`, u.name)))) continue
       pendingUploads.value = pendingUploads.value.filter((x) => x.key !== u.key)
       await kv.set(UPLOADS_KEY, plain(pendingUploads.value))
       uploaded = true
@@ -97,13 +97,18 @@ export const useJournalsStore = defineStore('journals', () => {
     for (const [uuid, positions] of Object.entries({ ...pendingPhotos.value })) {
       const journal = items.value.find((j) => j.client_uuid === uuid)
       if (!journal) continue
+      let complete = true
       for (const [i, position] of positions.entries()) {
-        const blob = await kv.get<Blob>(photoKey(uuid, i))
         const target = photoTarget(journal, position)
-        if (blob) await api.documents.upload(target.type, target.id, blob, `photo-${i + 1}.jpg`, `Photo ${i + 1} — ${journal.title}`)
-        await kv.delete(photoKey(uuid, i))
-        uploaded = true
+        const name = `Photo ${i + 1} — ${journal.title}`
+        const done = await uploads.attempt(photoKey(uuid, i), name, async (blob) => {
+          await api.documents.upload(target.type, target.id, blob, `photo-${i + 1}.jpg`, name)
+          uploaded = true
+        })
+        if (!done) complete = false
       }
+      // Une photo mise de côté reste liée à son rapport
+      if (!complete) continue
       const rest = { ...pendingPhotos.value }
       delete rest[uuid]
       pendingPhotos.value = rest
@@ -123,7 +128,7 @@ export const useJournalsStore = defineStore('journals', () => {
   async function create(payload: JournalPayload & { title: string; date: string }, photos: Array<{ blob: Blob; section: number | null }> = []): Promise<void> {
     const item = await sync.enqueue({ type: 'journal', label: `Rapport : ${payload.title}`, method: 'POST', path: 'journals', payload: plain(payload) as unknown as Record<string, unknown> })
     if (photos.length) {
-      await Promise.all(photos.map((p, i) => kv.set(photoKey(item.id, i), p.blob)))
+      await Promise.all(photos.map((p, i) => uploads.keep(photoKey(item.id, i), p.blob, `Photo ${i + 1} — ${payload.title}`)))
       pendingPhotos.value = { ...pendingPhotos.value, [item.id]: photos.map((p) => p.section) }
       await kv.set(PHOTOS_KEY, plain(pendingPhotos.value))
     }
@@ -146,7 +151,7 @@ export const useJournalsStore = defineStore('journals', () => {
     if (photos.length) {
       const stamp = Date.now()
       const added: PendingUpload[] = photos.map((p, i) => ({ key: `${journal.id}-${stamp}-${i}`, type: p.type, id: p.id, name: `Photo — ${payload.title ?? journal.title}` }))
-      await Promise.all(added.map((u, i) => kv.set(uploadKey(u.key), photos[i]!.blob)))
+      await Promise.all(added.map((u, i) => uploads.keep(uploadKey(u.key), photos[i]!.blob, u.name)))
       pendingUploads.value = [...pendingUploads.value, ...added]
       await kv.set(UPLOADS_KEY, plain(pendingUploads.value))
       if (sync.online) void uploadPhotos().catch(() => undefined)
@@ -196,6 +201,7 @@ export const useJournalsStore = defineStore('journals', () => {
     loaded.value = false
   }
 
+  uploads.onRetry(() => void load().then(uploadPhotos).catch(() => undefined))
   sync.onFlushed(() => void refresh().catch(() => undefined))
   onWipe(reset)
 

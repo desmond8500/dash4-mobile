@@ -34,7 +34,7 @@ onMounted(async () => {
   <IonList v-if="tools.length" inset>
     <IonListHeader><IonLabel>Outils pratiques</IonLabel></IonListHeader>
     <IonItem v-for="t in tools" :key="t.tool" :router-link="{ name: 'practical-tool', params: { slug: t.tool } }" detail>
-      <IonIcon slot="start" :icon="calculatorOutline" color="primary" />
+      <IonIcon slot="start" :icon="calculatorOutline" color="primary" aria-hidden="true" />
       <IonLabel>{{ t.name }}</IonLabel>
     </IonItem>
   </IonList>

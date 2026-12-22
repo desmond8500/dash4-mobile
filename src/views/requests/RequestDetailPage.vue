@@ -128,19 +128,19 @@ onMounted(() => store.load())
         <div v-if="canManage" class="ion-padding actions">
           <template v-if="request.status.value === 'new'">
             <IonButton expand="block" @click="setStatus('in_progress', true)">
-              <IonIcon slot="start" :icon="playOutline" /> Prendre en charge
+              <IonIcon slot="start" :icon="playOutline" aria-hidden="true" /> Prendre en charge
             </IonButton>
           </template>
           <template v-if="request.status.value === 'new' || request.status.value === 'in_progress'">
             <IonButton expand="block" color="success" @click="setStatus('done')">
-              <IonIcon slot="start" :icon="checkmarkCircleOutline" /> Marquer traitée
+              <IonIcon slot="start" :icon="checkmarkCircleOutline" aria-hidden="true" /> Marquer traitée
             </IonButton>
             <IonButton expand="block" fill="outline" color="medium" @click="setStatus('dismissed')">
-              <IonIcon slot="start" :icon="banOutline" /> Classer sans suite
+              <IonIcon slot="start" :icon="banOutline" aria-hidden="true" /> Classer sans suite
             </IonButton>
           </template>
           <IonButton v-else expand="block" fill="outline" @click="setStatus('new')">
-            <IonIcon slot="start" :icon="refreshOutline" /> Rouvrir
+            <IonIcon slot="start" :icon="refreshOutline" aria-hidden="true" /> Rouvrir
           </IonButton>
         </div>
         <CommentsSection type="client-requests" :id="request.id" />

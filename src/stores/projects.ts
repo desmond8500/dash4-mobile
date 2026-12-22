@@ -7,6 +7,7 @@ import { mergeChanges, pendingCreations, plain } from '@/offline/collection'
 import { subProjects, withPendingLocation, withPendingParent, withPendingPhotoRemoval, withPendingStatus, type ProjectLocation } from '@/utils/projects'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
+import { useUploadsStore } from './uploads'
 
 const ITEMS_KEY = 'projects.items'
 const SYNCED_AT_KEY = 'projects.syncedAt'
@@ -29,6 +30,7 @@ export const PROJECT_PERMISSIONS = ['projects.view', 'projects.view.own']
 export const useProjectsStore = defineStore('projects', () => {
   const auth = useAuthStore()
   const sync = useSyncStore()
+  const uploads = useUploadsStore()
 
   const items = ref<Project[]>([])
   const syncedAt = ref<string | null>(null)
@@ -121,7 +123,7 @@ export const useProjectsStore = defineStore('projects', () => {
       if (old.method === 'DELETE' && old.path === `projects/${project.id}/photo` && !old.lastError) await sync.discard(old.id)
     }
     const id = globalThis.crypto.randomUUID()
-    await kv.set(photoKey(id), photo)
+    await uploads.keep(photoKey(id), photo, `Photo du projet ${project.name}`)
     pendingPhotos.value = [...pendingPhotos.value, { id, projectId: project.id }]
     await kv.set(PHOTOS_KEY, plain(pendingPhotos.value))
     await uploadPhotos().catch(() => undefined)
@@ -141,7 +143,7 @@ export const useProjectsStore = defineStore('projects', () => {
   }
 
   async function dropPendingPhoto(projectId: number): Promise<void> {
-    for (const p of pendingPhotos.value.filter((x) => x.projectId === projectId)) await kv.delete(photoKey(p.id))
+    for (const p of pendingPhotos.value.filter((x) => x.projectId === projectId)) await uploads.discard(photoKey(p.id))
     pendingPhotos.value = pendingPhotos.value.filter((x) => x.projectId !== projectId)
     await kv.set(PHOTOS_KEY, plain(pendingPhotos.value))
   }
@@ -149,18 +151,12 @@ export const useProjectsStore = defineStore('projects', () => {
   async function uploadPhotos(): Promise<void> {
     if (!sync.online) return
     for (const p of [...pendingPhotos.value]) {
-      const blob = await kv.get<Blob>(photoKey(p.id))
-      if (blob) {
-        try {
-          const updated = await api.photos.upload('projects', p.projectId, blob, 'projet.jpg')
-          items.value = items.value.map((x) => (x.id === updated.id ? { ...x, photo_url: updated.photo_url } : x))
-          await kv.set(ITEMS_KEY, plain(items.value))
-        } catch (e) {
-          // Plus de réseau : on réessaiera ; refus de l'API (droit retiré, fichier refusé) : la photo est abandonnée
-          if (e instanceof ApiError && e.status === 0) return
-        }
-      }
-      await kv.delete(photoKey(p.id))
+      const done = await uploads.attempt(photoKey(p.id), 'Photo de projet', async (blob) => {
+        const updated = await api.photos.upload('projects', p.projectId, blob, 'projet.jpg')
+        items.value = items.value.map((x) => (x.id === updated.id ? { ...x, photo_url: updated.photo_url } : x))
+        await kv.set(ITEMS_KEY, plain(items.value))
+      })
+      if (!done) continue
       pendingPhotos.value = pendingPhotos.value.filter((x) => x.id !== p.id)
       await kv.set(PHOTOS_KEY, plain(pendingPhotos.value))
     }
@@ -243,6 +239,7 @@ export const useProjectsStore = defineStore('projects', () => {
   // Au retour du réseau, même sans autre action en attente
   watch(() => sync.online, (online) => online && void uploadPhotos().catch(() => undefined))
 
+  uploads.onRetry(() => void load().then(uploadPhotos).catch(() => undefined))
   sync.onFlushed(() => void refresh())
   onWipe(reset)
 

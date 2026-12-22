@@ -300,7 +300,7 @@ async function save(): Promise<void> {
               <p>{{ kindLabel[p.kind] }}</p>
             </IonLabel>
             <IonInput v-model="p.role" slot="end" class="role" placeholder="Rôle" aria-label="Rôle" />
-            <IonButton slot="end" fill="clear" color="danger" aria-label="Retirer" @click="removeParticipant(p)"><IonIcon slot="icon-only" :icon="closeCircle" /></IonButton>
+            <IonButton slot="end" fill="clear" color="danger" aria-label="Retirer" @click="removeParticipant(p)"><IonIcon slot="icon-only" :icon="closeCircle" aria-hidden="true" /></IonButton>
           </IonItem>
           <SearchSelect
             v-if="teamOptions.length"
@@ -320,25 +320,25 @@ async function save(): Promise<void> {
           />
           <IonItem>
             <IonInput v-model="freeName" label="Autre intervenant (nom)" label-placement="stacked" placeholder="Sous-traitant, gardien…" @keyup.enter="addFree" />
-            <IonButton slot="end" fill="clear" :disabled="!freeName.trim()" aria-label="Ajouter l'intervenant" @click="addFree"><IonIcon slot="icon-only" :icon="add" /></IonButton>
+            <IonButton slot="end" fill="clear" :disabled="!freeName.trim()" aria-label="Ajouter l'intervenant" @click="addFree"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton>
           </IonItem>
         </IonList>
 
         <IonList v-for="s in form.sections" :key="s.key" inset>
           <IonItem>
             <IonInput v-model="s.title" class="section-title" aria-label="Titre de la section" />
-            <IonButton slot="end" fill="clear" color="medium" aria-label="Retirer la section" @click="removeSection(s.key)"><IonIcon slot="icon-only" :icon="trashOutline" /></IonButton>
+            <IonButton slot="end" fill="clear" color="medium" aria-label="Retirer la section" @click="removeSection(s.key)"><IonIcon slot="icon-only" :icon="trashOutline" aria-hidden="true" /></IonButton>
           </IonItem>
           <IonItem><IonTextarea v-model="s.body" :auto-grow="true" :rows="s.key === 'done' ? 3 : 2" autocapitalize="sentences" :aria-label="s.title" placeholder="…" /></IonItem>
           <div v-if="ofSlot(s.key).length" class="photos">
             <div v-for="p in ofSlot(s.key)" :key="p.url" class="photo">
-              <img :src="p.url" alt="" @click="openPhotos(photos, p.url)" />
-              <IonButton fill="clear" size="small" color="danger" aria-label="Retirer" @click="removePhoto(p.url)"><IonIcon slot="icon-only" :icon="closeCircle" /></IonButton>
+              <img :src="p.url" alt="" @click="openPhotos(photos, p.url)" loading="lazy" />
+              <IonButton fill="clear" size="small" color="danger" aria-label="Retirer" @click="removePhoto(p.url)"><IonIcon slot="icon-only" :icon="closeCircle" aria-hidden="true" /></IonButton>
             </div>
           </div>
           <IonItem v-if="canPhoto(s)" lines="none">
             <label class="photo-button small">
-              <IonIcon :icon="cameraOutline" /> Photo
+              <IonIcon :icon="cameraOutline" aria-hidden="true" /> Photo
               <input type="file" accept="image/*" capture="environment" hidden @change="onPhotos($event, s.key)" />
             </label>
             <label slot="end" class="photo-button small">
@@ -352,7 +352,7 @@ async function save(): Promise<void> {
         <IonList inset>
           <IonItem>
             <IonInput v-model="newSectionTitle" label="Ajouter une section" label-placement="stacked" placeholder="Matériel posé, mesures…" @keyup.enter="addSection" />
-            <IonButton slot="end" fill="clear" :disabled="!newSectionTitle.trim()" aria-label="Ajouter la section" @click="addSection"><IonIcon slot="icon-only" :icon="add" /></IonButton>
+            <IonButton slot="end" fill="clear" :disabled="!newSectionTitle.trim()" aria-label="Ajouter la section" @click="addSection"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton>
           </IonItem>
         </IonList>
 
@@ -360,8 +360,8 @@ async function save(): Promise<void> {
           <IonListHeader><IonLabel>Autres photos</IonLabel></IonListHeader>
           <div class="photos">
             <div v-for="p in ofSlot('general')" :key="p.url" class="photo">
-              <img :src="p.url" alt="" @click="openPhotos(photos, p.url)" />
-              <IonButton fill="clear" size="small" color="danger" aria-label="Retirer" @click="removePhoto(p.url)"><IonIcon slot="icon-only" :icon="closeCircle" /></IonButton>
+              <img :src="p.url" alt="" @click="openPhotos(photos, p.url)" loading="lazy" />
+              <IonButton fill="clear" size="small" color="danger" aria-label="Retirer" @click="removePhoto(p.url)"><IonIcon slot="icon-only" :icon="closeCircle" aria-hidden="true" /></IonButton>
             </div>
           </div>
           <IonItem lines="none">

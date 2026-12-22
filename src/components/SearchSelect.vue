@@ -62,8 +62,8 @@ function choose(value: number | null): void {
 <template>
   <IonItem button :detail="true" :disabled="props.disabled" @click="open = true">
     <IonThumbnail v-if="withImages && !props.action && current" slot="start" class="thumb">
-      <img v-if="imageOf(current)" :src="imageOf(current)!" :style="imagePaddingStyle(current?.imagePadding)" alt="" @error="broken.add(current.value)" />
-      <IonIcon v-else :icon="cubeOutline" />
+      <img v-if="imageOf(current)" :src="imageOf(current)!" :style="imagePaddingStyle(current?.imagePadding)" alt="" @error="broken.add(current.value)" loading="lazy" />
+      <IonIcon v-else :icon="cubeOutline" aria-hidden="true" />
     </IonThumbnail>
     <IonLabel class="ion-text-wrap">
       <p>{{ props.label }}</p>
@@ -91,7 +91,7 @@ function choose(value: number | null): void {
         <IonItem v-for="o in shown" :key="o.value" button @click="choose(o.value)">
           <IonThumbnail v-if="withImages" slot="start" class="thumb">
             <img v-if="imageOf(o)" :src="imageOf(o)!" :style="imagePaddingStyle(o.imagePadding)" alt="" loading="lazy" @error="broken.add(o.value)" />
-            <IonIcon v-else :icon="cubeOutline" />
+            <IonIcon v-else :icon="cubeOutline" aria-hidden="true" />
           </IonThumbnail>
           <IonLabel class="ion-text-wrap">
             <h3>{{ o.label }}</h3>

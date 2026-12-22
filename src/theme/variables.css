@@ -13,6 +13,35 @@
   --tyto-green-deep: #0d3f2a;
 }
 
+/*
+ * Texte secondaire lisible en plein soleil : 7:1 ou plus sur blanc et sur le fond des écrans
+ * (les gris d'Ionic en apparence iOS descendaient sous 3:1).
+ */
+:root {
+  --tyto-warning-text: #855700;
+}
+:root:not(.ion-palette-dark) {
+  --ion-color-medium: #4a524e;
+  --ion-color-medium-rgb: 74, 82, 78;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #414845;
+  --ion-color-medium-tint: #5c6360;
+  --ion-text-color-step-600: #4a524e;
+  --ion-text-color-step-650: #4a524e;
+}
+:root.ion-palette-dark {
+  --tyto-warning-text: #ffd45c;
+  --ion-text-color-step-600: #b4beb9;
+  --ion-text-color-step-650: #b4beb9;
+}
+/* Un texte « attention » en jaune vif ne se lit pas sur fond clair (les pastilles pleines gardent leur couleur) */
+ion-text.ion-color-warning,
+ion-note.ion-color-warning,
+ion-label.ion-color-warning {
+  --ion-color-base: var(--tyto-warning-text) !important;
+}
+
 /* Thème sombre : vert plus clair, lisible sur fond foncé */
 :root.ion-palette-dark {
   --ion-color-primary: #4bb37a;

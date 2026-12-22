@@ -21,6 +21,7 @@ import { useSyncStore } from './stores/sync'
 import { useProximityStore } from './stores/proximity'
 import { setupNotifications } from './services/geo'
 import { usePreloadStore } from './stores/preload'
+import { clearOpenedFiles } from './utils/openBlob'
 import { registerSW } from 'virtual:pwa-register'
 
 // Style clair TYTO (Mineral ou Paper) gardé sur le téléphone
@@ -37,6 +38,7 @@ router.isReady().then(() => {
   void useProximityStore().start().catch(() => undefined)
   // Hors ligne : tout ce que le compte peut voir est copié sur le téléphone, en tâche de fond
   usePreloadStore().start()
+  void clearOpenedFiles().catch(() => undefined)
 })
 
 // Application et photos gardées pour le hors ligne (mise à jour automatique)

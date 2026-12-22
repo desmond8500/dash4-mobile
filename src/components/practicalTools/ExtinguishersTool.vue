@@ -44,7 +44,7 @@ const FIT_ICON: Record<ExtinguisherFit, string> = { yes: checkmarkCircleOutline,
     <article v-for="r in ranked" :key="r.extinguisher.key" class="card" :class="r.fit">
       <header :style="{ borderColor: r.extinguisher.color }">
         <strong>{{ r.extinguisher.name }}</strong>
-        <span class="fit"><IonIcon :icon="FIT_ICON[r.fit]" /> {{ EXTINGUISHER_FIT_LABELS[r.fit] }}</span>
+        <span class="fit"><IonIcon :icon="FIT_ICON[r.fit]" aria-hidden="true" /> {{ EXTINGUISHER_FIT_LABELS[r.fit] }}</span>
       </header>
       <p v-if="r.note" class="note">{{ r.note }}</p>
       <template v-if="r.fit !== 'no'">
@@ -58,8 +58,8 @@ const FIT_ICON: Record<ExtinguisherFit, string> = { yes: checkmarkCircleOutline,
           >{{ c.label }}</span>
         </div>
         <ul class="list">
-          <li v-for="p in r.extinguisher.pros" :key="p"><IonIcon :icon="checkmarkOutline" color="success" /> {{ p }}</li>
-          <li v-for="p in r.extinguisher.cons" :key="p"><IonIcon :icon="closeOutline" color="danger" /> {{ p }}</li>
+          <li v-for="p in r.extinguisher.pros" :key="p"><IonIcon :icon="checkmarkOutline" color="success" aria-hidden="true" /> {{ p }}</li>
+          <li v-for="p in r.extinguisher.cons" :key="p"><IonIcon :icon="closeOutline" color="danger" aria-hidden="true" /> {{ p }}</li>
         </ul>
         <p class="muted">Où : {{ r.extinguisher.where }}</p>
       </template>
@@ -76,7 +76,7 @@ const FIT_ICON: Record<ExtinguisherFit, string> = { yes: checkmarkCircleOutline,
 
     <h2>Rappels de sécurité</h2>
     <ul class="list">
-      <li v-for="r in EXTINGUISHER_REMINDERS" :key="r"><IonIcon :icon="shieldCheckmarkOutline" color="primary" /> {{ r }}</li>
+      <li v-for="r in EXTINGUISHER_REMINDERS" :key="r"><IonIcon :icon="shieldCheckmarkOutline" color="primary" aria-hidden="true" /> {{ r }}</li>
     </ul>
   </div>
 </template>

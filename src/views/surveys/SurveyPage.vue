@@ -252,9 +252,9 @@ async function removeSurvey(): Promise<void> {
         <IonTitle @click="infoOpen = true">{{ survey?.title ?? 'Visite' }}</IonTitle>
         <IonButtons slot="end">
           <IonIcon v-if="waiting" :icon="cloudUploadOutline" color="warning" class="pending" aria-label="À envoyer" />
-          <IonButton aria-label="Informations" @click="infoOpen = true"><IonIcon slot="icon-only" :icon="personOutline" /></IonButton>
+          <IonButton aria-label="Informations" @click="infoOpen = true"><IonIcon slot="icon-only" :icon="personOutline" aria-hidden="true" /></IonButton>
           <IonButton v-if="auth.can('quotes.create')" aria-label="Générer le devis" :disabled="store.quotePending(uuid)" @click="askQuote">
-            <IonIcon slot="icon-only" :icon="documentTextOutline" />
+            <IonIcon slot="icon-only" :icon="documentTextOutline" aria-hidden="true" />
           </IonButton>
         </IonButtons>
       </IonToolbar>
@@ -270,7 +270,7 @@ async function removeSurvey(): Promise<void> {
       </div>
 
       <IonFab v-if="survey && canEdit" slot="fixed" vertical="bottom" horizontal="start">
-        <IonFabButton aria-label="Ajouter une branche" @click="addNode(null)"><IonIcon :icon="add" /></IonFabButton>
+        <IonFabButton aria-label="Ajouter une branche" @click="addNode(null)"><IonIcon :icon="add" aria-hidden="true" /></IonFabButton>
       </IonFab>
 
       <!-- Nœud choisi -->
@@ -315,14 +315,14 @@ async function removeSurvey(): Promise<void> {
             <button v-for="c in SURVEY_COLORS" :key="c" type="button" class="swatch" :class="{ on: node.color === c }" :style="{ background: c }" :aria-label="`Couleur ${c}`" @click="change({ color: c })" />
           </div>
           <div class="actions">
-            <IonButton size="small" @click="addNode(node.id)"><IonIcon slot="start" :icon="add" />Sous-branche</IonButton>
-            <IonButton size="small" fill="outline" @click="addNode(node.parent_id)"><IonIcon slot="start" :icon="addCircleOutline" />À côté</IonButton>
-            <IonButton size="small" fill="clear" aria-label="Monter" @click="setNodes(shiftSurveyNode(survey!.nodes, node.id, -1))"><IonIcon slot="icon-only" :icon="arrowUp" /></IonButton>
-            <IonButton size="small" fill="clear" aria-label="Descendre" @click="setNodes(shiftSurveyNode(survey!.nodes, node.id, 1))"><IonIcon slot="icon-only" :icon="arrowDown" /></IonButton>
+            <IonButton size="small" @click="addNode(node.id)"><IonIcon slot="start" :icon="add" aria-hidden="true" />Sous-branche</IonButton>
+            <IonButton size="small" fill="outline" @click="addNode(node.parent_id)"><IonIcon slot="start" :icon="addCircleOutline" aria-hidden="true" />À côté</IonButton>
+            <IonButton size="small" fill="clear" aria-label="Monter" @click="setNodes(shiftSurveyNode(survey!.nodes, node.id, -1))"><IonIcon slot="icon-only" :icon="arrowUp" aria-hidden="true" /></IonButton>
+            <IonButton size="small" fill="clear" aria-label="Descendre" @click="setNodes(shiftSurveyNode(survey!.nodes, node.id, 1))"><IonIcon slot="icon-only" :icon="arrowDown" aria-hidden="true" /></IonButton>
             <IonButton v-if="children" size="small" fill="clear" :aria-label="collapsed.has(node.id) ? 'Déplier' : 'Replier'" @click="toggle(node.id)">
-              <IonIcon slot="icon-only" :icon="collapsed.has(node.id) ? eyeOutline : eyeOffOutline" />
+              <IonIcon slot="icon-only" :icon="collapsed.has(node.id) ? eyeOutline : eyeOffOutline" aria-hidden="true" />
             </IonButton>
-            <IonButton size="small" fill="clear" color="danger" aria-label="Supprimer" @click="removeNode"><IonIcon slot="icon-only" :icon="trashOutline" /></IonButton>
+            <IonButton size="small" fill="clear" color="danger" aria-label="Supprimer" @click="removeNode"><IonIcon slot="icon-only" :icon="trashOutline" aria-hidden="true" /></IonButton>
           </div>
         </IonContent>
       </IonModal>
@@ -378,7 +378,7 @@ async function removeSurvey(): Promise<void> {
             </IonItem>
           </IonList>
           <div class="ion-padding">
-            <IonButton expand="block" fill="outline" color="danger" @click="removeSurvey"><IonIcon slot="start" :icon="trashOutline" />Supprimer la visite</IonButton>
+            <IonButton expand="block" fill="outline" color="danger" @click="removeSurvey"><IonIcon slot="start" :icon="trashOutline" aria-hidden="true" />Supprimer la visite</IonButton>
           </div>
         </IonContent>
       </IonModal>

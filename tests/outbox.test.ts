@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@dash4/shared'
-import { createOutbox, type OutboxItem, type OutboxStore } from '../src/offline/outbox'
+import { createOutbox, dependsOn, type OutboxItem, type OutboxStore } from '../src/offline/outbox'
 
 function memoryStore(): OutboxStore & { items: Map<string, OutboxItem> } {
   const items = new Map<string, OutboxItem>()
@@ -89,5 +89,67 @@ describe("file d'attente hors ligne", () => {
     await Promise.all([outbox.flush(), outbox.flush()])
 
     expect(send).toHaveBeenCalledOnce()
+  })
+
+  it("met de côté une action qui fait planter le serveur, et envoie les suivantes", async () => {
+    const store = memoryStore()
+    const sent: string[] = []
+    const outbox = createOutbox(store, async (item) => {
+      if (item.label === 'A') throw new ApiError(500, 'Server Error')
+      sent.push(item.label)
+    })
+    await outbox.enqueue(action('A'))
+    await outbox.enqueue(action('B'))
+    for (let i = 0; i < 4; i++) expect((await outbox.flush()).interrupted).toBe(true)
+    expect(sent).toEqual([])
+    expect(await outbox.flush()).toEqual({ sent: 1, failed: 1, interrupted: false })
+    expect(sent).toEqual(['B'])
+    const [aside] = await outbox.all()
+    expect(aside?.lastError).toContain('Erreur du serveur')
+    expect(aside!.retryAt! > Date.now()).toBe(true)
+  })
+
+  it('une coupure ou une maintenance ne met jamais une action de côté', async () => {
+    for (const status of [0, 401, 429, 503]) {
+      const outbox = createOutbox(memoryStore(), async () => {
+        throw new ApiError(status, 'x')
+      })
+      await outbox.enqueue(action('A'))
+      for (let i = 0; i < 20; i++) await outbox.flush()
+      expect((await outbox.all())[0]?.lastError).toBeUndefined()
+    }
+  })
+
+  it("garde l'ordre : ce qui dépend d'une action mise de côté attend avec elle", async () => {
+    const sent: string[] = []
+    const store = memoryStore()
+    const outbox = createOutbox(store, async (item) => {
+      if (item.label === 'conversation') throw new ApiError(422, 'Refusée')
+      sent.push(item.label)
+    })
+    const conversation = await outbox.enqueue({ ...action('conversation'), path: 'conversations' })
+    await outbox.enqueue({ ...action('message'), path: `conversations/${conversation.id}/messages` })
+    await outbox.enqueue(action('autre'))
+    await outbox.flush()
+    expect(sent).toEqual(['autre'])
+
+    const base = { id: 'x', type: 't', label: '', payload: {}, createdAt: 1, attempts: 0 }
+    const patch = (extra = {}) => ({ ...base, method: 'PATCH' as const, path: 'projects/7', ...extra })
+    expect(dependsOn(patch(), patch({ id: 'y', retryAt: 5 }))).toBe(true)
+    expect(dependsOn(patch({ path: 'projects/8' }), patch({ id: 'y', retryAt: 5 }))).toBe(false)
+  })
+
+  it('ne renvoie une action refusée que sur demande, corrigée si besoin', async () => {
+    const send = vi.fn(async (item: OutboxItem) => {
+      if (!item.payload.body) throw new ApiError(422, 'Le texte est obligatoire.')
+    })
+    const outbox = createOutbox(memoryStore(), send)
+    const item = await outbox.enqueue({ ...action('A'), payload: { body: '' } })
+    await outbox.flush()
+    await outbox.flush()
+    expect(send).toHaveBeenCalledOnce()
+    await outbox.retry(item.id, { body: 'Bonjour' })
+    expect(await outbox.flush()).toEqual({ sent: 1, failed: 0, interrupted: false })
+    expect(send.mock.lastCall![0].payload).toEqual({ body: 'Bonjour', client_uuid: item.id })
   })
 })

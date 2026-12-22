@@ -108,17 +108,17 @@ async function remove(id: number): Promise<void> {
         <MarkdownView class="body" :text="c.body" :mentions="(c.mentions ?? []).map((m) => m.full_name)" />
         <div v-if="c.files?.length" class="photos">
           <template v-for="f in c.files" :key="f.id">
-            <img v-if="thumbs[f.id]" :src="thumbs[f.id]" :alt="f.name" @click="openComment(c.files ?? [], f.id)" />
+            <img v-if="thumbs[f.id]" :src="thumbs[f.id]" :alt="f.name" @click="openComment(c.files ?? [], f.id)" loading="lazy" />
             <IonNote v-else>📎 {{ f.name }}</IonNote>
           </template>
         </div>
         <p><IonNote>{{ c.author?.full_name }} · {{ when(c.created_at) }}<template v-if="c.edited_at"> · modifié</template></IonNote></p>
       </IonLabel>
-      <IonButton v-if="c.can.update" slot="end" fill="clear" color="medium" aria-label="Modifier" @click="edit(c.id)"><IonIcon slot="icon-only" :icon="createOutline" /></IonButton>
-      <IonButton v-if="c.can.delete" slot="end" fill="clear" color="medium" aria-label="Supprimer" @click="remove(c.id)"><IonIcon slot="icon-only" :icon="trashOutline" /></IonButton>
+      <IonButton v-if="c.can.update" slot="end" fill="clear" color="medium" aria-label="Modifier" @click="edit(c.id)"><IonIcon slot="icon-only" :icon="createOutline" aria-hidden="true" /></IonButton>
+      <IonButton v-if="c.can.delete" slot="end" fill="clear" color="medium" aria-label="Supprimer" @click="remove(c.id)"><IonIcon slot="icon-only" :icon="trashOutline" aria-hidden="true" /></IonButton>
     </IonItem>
     <IonItem v-for="p in pending" :key="p.id">
-      <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" />
+      <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" aria-hidden="true" />
       <IonLabel class="ion-text-wrap">
         <MarkdownView class="body" :text="String(p.payload.body ?? '')" />
         <p v-if="store.photosWaiting(p.id)"><IonNote>{{ store.photosWaiting(p.id) }} photo(s)</IonNote></p>
@@ -135,16 +135,16 @@ async function remove(id: number): Promise<void> {
     </IonItem>
     <div v-if="photos.length" class="photos ion-padding-horizontal">
       <div v-for="p in photos" :key="p.url" class="photo">
-        <img :src="p.url" alt="" @click="openPhotos(photos, p.url)" />
-        <IonButton fill="clear" size="small" color="danger" aria-label="Retirer" @click="removePhoto(p.url)"><IonIcon slot="icon-only" :icon="closeCircle" /></IonButton>
+        <img :src="p.url" alt="" @click="openPhotos(photos, p.url)" loading="lazy" />
+        <IonButton fill="clear" size="small" color="danger" aria-label="Retirer" @click="removePhoto(p.url)"><IonIcon slot="icon-only" :icon="closeCircle" aria-hidden="true" /></IonButton>
       </div>
     </div>
     <IonItem lines="none">
       <label class="photo-button">
-        <IonIcon :icon="cameraOutline" /> Photo
+        <IonIcon :icon="cameraOutline" aria-hidden="true" /> Photo
         <input type="file" accept="image/*" capture="environment" hidden @change="onPhoto" />
       </label>
-      <IonButton slot="end" :disabled="!text.trim() && !photos.length" @click="send"><IonIcon slot="start" :icon="sendOutline" />Envoyer</IonButton>
+      <IonButton slot="end" :disabled="!text.trim() && !photos.length" @click="send"><IonIcon slot="start" :icon="sendOutline" aria-hidden="true" />Envoyer</IonButton>
     </IonItem>
     <IonItem v-if="!sync.online && !thread.people.length" lines="none"><IonNote>Les personnes à mentionner s'affichent avec le réseau.</IonNote></IonItem>
   </IonList>

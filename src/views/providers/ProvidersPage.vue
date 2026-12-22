@@ -18,6 +18,8 @@ import { locationOutline } from 'ionicons/icons'
 import { distanceMeters, formatDistance } from '@dash4/shared'
 import { useProvidersStore } from '@/stores/providers'
 import { useProximityStore } from '@/stores/proximity'
+import { useProgressive } from '@/composables/useProgressive'
+import LoadMore from '@/components/LoadMore.vue'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Fournisseurs : coordonnées, position, matériel à acheter. */
@@ -26,7 +28,7 @@ const proximity = useProximityStore()
 const search = ref('')
 
 const toBuy = computed(() => new Map(proximity.places.filter((p) => p.type === 'provider').map((p) => [p.id, p.count])))
-const list = computed(() => store.search(search.value).slice(0, 300))
+const list = computed(() => store.search(search.value))
 const distanceTo = (p: { latitude: number | null; longitude: number | null }) =>
   proximity.lastPosition && p.latitude !== null && p.longitude !== null
     ? formatDistance(distanceMeters(proximity.lastPosition, { latitude: p.latitude, longitude: p.longitude }))
@@ -41,6 +43,9 @@ onMounted(async () => {
 async function refreshPage(): Promise<void> {
   await Promise.all([store.refresh(), proximity.refresh()]).catch(() => undefined)
 }
+
+// Longue liste : la suite s'affiche au défilement
+const { visible, hasMore, more } = useProgressive(list, () => search.value)
 </script>
 
 <template>
@@ -52,17 +57,18 @@ async function refreshPage(): Promise<void> {
     <IonContent>
       <PullToRefresh :refresh="refreshPage" />
       <IonList>
-        <IonItem v-for="p in list" :key="p.id" :router-link="{ name: 'provider', params: { id: p.id } }" detail>
+        <IonItem v-for="p in visible" :key="p.id" :router-link="{ name: 'provider', params: { id: p.id } }" detail>
           <IonLabel class="ion-text-wrap">
             <h3>{{ p.name }}</h3>
             <p>{{ [p.contact_name, p.phone, p.address].filter(Boolean).join(' · ') }}</p>
             <p v-if="p.latitude !== null" class="located">
-              <IonIcon :icon="locationOutline" /> Position enregistrée<template v-if="distanceTo(p)"> · {{ distanceTo(p) }}</template>
+              <IonIcon :icon="locationOutline" aria-hidden="true" /> Position enregistrée<template v-if="distanceTo(p)"> · {{ distanceTo(p) }}</template>
             </p>
           </IonLabel>
           <IonBadge v-if="toBuy.get(p.id)" slot="end" color="warning">{{ toBuy.get(p.id) }} à acheter</IonBadge>
         </IonItem>
       </IonList>
+      <LoadMore :has-more="hasMore" @more="more" />
       <div v-if="!list.length" class="ion-padding ion-text-center">
         <IonText color="medium"><p>{{ store.items.length ? 'Aucun fournisseur trouvé.' : 'Aucun fournisseur sur le téléphone : tirez pour actualiser avec le réseau.' }}</p></IonText>
       </div>

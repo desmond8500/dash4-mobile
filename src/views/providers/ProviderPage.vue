@@ -129,11 +129,11 @@ async function clearPosition(): Promise<void> {
             </IonLabel>
           </IonItem>
           <IonItem v-if="provider.phone" :href="`tel:${provider.phone}`" detail>
-            <IonIcon slot="start" :icon="callOutline" />
+            <IonIcon slot="start" :icon="callOutline" aria-hidden="true" />
             <IonLabel>{{ provider.phone }}</IonLabel>
           </IonItem>
           <IonItem v-if="provider.email" :href="`mailto:${provider.email}`" detail>
-            <IonIcon slot="start" :icon="mailOutline" />
+            <IonIcon slot="start" :icon="mailOutline" aria-hidden="true" />
             <IonLabel class="ion-text-wrap">{{ provider.email }}</IonLabel>
           </IonItem>
         </IonList>
@@ -152,15 +152,15 @@ async function clearPosition(): Promise<void> {
             </IonLabel>
           </IonItem>
           <IonItem v-if="provider.can.update" button :detail="false" :disabled="locating" @click="capturePosition">
-            <IonIcon slot="start" :icon="locateOutline" color="primary" />
+            <IonIcon slot="start" :icon="locateOutline" color="primary" aria-hidden="true" />
             <IonLabel color="primary">{{ locating ? 'Recherche de la position…' : hasGps ? 'Remplacer par ma position actuelle' : 'Je suis chez ce fournisseur : enregistrer ma position' }}</IonLabel>
           </IonItem>
           <IonItem v-if="directions" :href="directions" target="_blank" detail>
-            <IonIcon slot="start" :icon="navigateOutline" />
+            <IonIcon slot="start" :icon="navigateOutline" aria-hidden="true" />
             <IonLabel>Itinéraire</IonLabel>
           </IonItem>
           <IonItem v-if="hasGps && provider.can.update" button :detail="false" @click="clearPosition">
-            <IonIcon slot="start" :icon="trashOutline" color="medium" />
+            <IonIcon slot="start" :icon="trashOutline" color="medium" aria-hidden="true" />
             <IonLabel color="medium">Retirer la position</IonLabel>
           </IonItem>
         </IonList>
@@ -168,7 +168,7 @@ async function clearPosition(): Promise<void> {
         <IonList inset>
           <IonListHeader><IonLabel>À acheter</IonLabel></IonListHeader>
           <IonItem v-for="item in place?.items ?? []" :key="`${item.kind}-${item.id}`" :router-link="item.kind === 'article' ? { name: 'stock-article', params: { id: item.id } } : undefined" :detail="item.kind === 'article'">
-            <IonIcon slot="start" :icon="item.kind === 'purchase' ? cartOutline : cubeOutline" />
+            <IonIcon slot="start" :icon="item.kind === 'purchase' ? cartOutline : cubeOutline" aria-hidden="true" />
             <IonLabel class="ion-text-wrap">
               <h3>{{ item.title }}</h3>
               <p>{{ item.detail }}</p>

@@ -139,7 +139,7 @@ async function save(): Promise<void> {
       <template v-else>
         <p v-if="offline" class="ion-padding-horizontal"><IonText color="medium">Hors ligne : dernière copie gardée sur le téléphone.</IonText></p>
         <div class="hero" :class="{ empty: !mainPhoto }">
-          <img v-if="mainPhoto" :src="mainPhoto" :alt="`Photo de ${vehicle.name}`" @click="openPhotos([{ url: mainPhoto!, name: vehicle.name }, ...gallery], mainPhoto!)" />
+          <img v-if="mainPhoto" :src="mainPhoto" :alt="`Photo de ${vehicle.name}`" @click="openPhotos([{ url: mainPhoto!, name: vehicle.name }, ...gallery], mainPhoto!)" loading="lazy" />
           <IonIcon v-else :icon="carOutline" aria-hidden="true" />
         </div>
         <IonList>
@@ -159,14 +159,14 @@ async function save(): Promise<void> {
         <IonList v-if="vehicle.can.add_photos || gallery.length">
           <IonListHeader><IonLabel>Photos</IonLabel></IonListHeader>
           <div v-if="gallery.length" class="gallery ion-padding-horizontal">
-            <img v-for="p in gallery" :key="p.url" :src="p.url" :alt="p.name" @click="openPhotos(gallery, p.url)" />
+            <img v-for="p in gallery" :key="p.url" :src="p.url" :alt="p.name" @click="openPhotos(gallery, p.url)" loading="lazy" />
           </div>
           <template v-if="vehicle.can.add_photos">
             <IonItem lines="none">
               <IonCheckbox v-model="asMain" label-placement="end">En faire la photo principale</IonCheckbox>
             </IonItem>
             <div class="ion-padding-horizontal">
-              <IonButton expand="block" fill="outline" @click="photoInput?.click()"><IonIcon slot="start" :icon="cameraOutline" />Prendre une photo</IonButton>
+              <IonButton expand="block" fill="outline" @click="photoInput?.click()"><IonIcon slot="start" :icon="cameraOutline" aria-hidden="true" />Prendre une photo</IonButton>
               <input ref="photoInput" type="file" accept="image/*" capture="environment" multiple hidden @change="onPhoto" />
             </div>
             <p v-if="pendingPhotos" class="ion-padding-horizontal"><IonText color="medium">{{ pendingPhotos }} photo(s) en attente d'envoi.</IonText></p>

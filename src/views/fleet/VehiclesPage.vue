@@ -53,7 +53,7 @@ const shown = computed(() =>
         <IonItem v-for="v in shown" :key="v.id" button :router-link="{ name: 'vehicle', params: { id: v.id } }">
           <IonThumbnail slot="start" class="thumb">
             <img v-if="v.photo_url" :src="v.photo_url" alt="" loading="lazy" />
-            <IonIcon v-else :icon="carOutline" />
+            <IonIcon v-else :icon="carOutline" aria-hidden="true" />
           </IonThumbnail>
           <IonLabel class="ion-text-wrap">
             <h2>{{ v.name }}</h2>

@@ -2,10 +2,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
+  IonButtons,
+  IonButton,
   IonBadge,
   IonContent,
-  IonFab,
-  IonFabButton,
   IonHeader,
   IonIcon,
   IonItem,
@@ -63,7 +63,7 @@ async function create(): Promise<void> {
     <IonHeader>
       <IonToolbar>
         <IonTitle>Visites de chantier</IonTitle>
-      </IonToolbar>
+      <IonButtons slot="end"><IonButton v-if="auth.can('site_surveys.create')" aria-label="Nouvelle visite" @click="create"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton></IonButtons></IonToolbar>
       <IonToolbar>
         <IonSearchbar v-model="search" placeholder="Titre, client, adresse" :debounce="150" />
       </IonToolbar>
@@ -77,18 +77,15 @@ async function create(): Promise<void> {
             <p>{{ surveyClientLabel(s) }}<template v-if="s.address"> · {{ s.address }}</template></p>
             <p>
               <IonText color="medium">{{ shortDate(s.visited_at) }} · {{ surveyItemCount(s.nodes) }} ligne(s)</IonText>
-              <template v-if="s.quote"> · <IonIcon :icon="documentTextOutline" /> {{ s.quote.number }}</template>
+              <template v-if="s.quote"> · <IonIcon :icon="documentTextOutline" aria-hidden="true" /> {{ s.quote.number }}</template>
             </p>
           </IonLabel>
-          <IonBadge v-if="waiting(s.uuid)" slot="end" color="warning"><IonIcon :icon="cloudUploadOutline" /> À envoyer</IonBadge>
+          <IonBadge v-if="waiting(s.uuid)" slot="end" color="warning"><IonIcon :icon="cloudUploadOutline" aria-hidden="true" /> À envoyer</IonBadge>
         </IonItem>
       </IonList>
       <div v-if="!list.length" class="ion-padding ion-text-center">
         <IonNote>Aucune visite. Créez-en une pendant la visite du chantier pour noter les besoins du client, même sans réseau.</IonNote>
       </div>
-      <IonFab v-if="auth.can('site_surveys.create')" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton aria-label="Nouvelle visite" @click="create"><IonIcon :icon="add" /></IonFabButton>
-      </IonFab>
     </IonContent>
   </IonPage>
 </template>

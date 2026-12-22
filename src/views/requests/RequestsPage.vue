@@ -4,11 +4,10 @@ import CardList from '@/components/CardList.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { computed, onMounted, ref } from 'vue'
 import {
+  IonButton,
   IonBadge,
   IonButtons,
   IonContent,
-  IonFab,
-  IonFabButton,
   IonHeader,
   IonIcon,
   IonItem,
@@ -71,7 +70,7 @@ async function refreshPage(): Promise<void> {
     <IonHeader>
       <IonToolbar>
         <IonTitle>Demandes</IonTitle>
-        <IonButtons slot="end"><ViewModeButton v-model="viewMode" /></IonButtons>
+        <IonButtons slot="end"><ViewModeButton v-model="viewMode" /><IonButton v-if="auth.can('client_requests.create')" :router-link="{ name: 'client-request-new' }" aria-label="Noter une demande"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton></IonButtons>
       </IonToolbar>
       <IonToolbar>
         <IonSegment v-model="segment">
@@ -116,12 +115,12 @@ async function refreshPage(): Promise<void> {
           </div>
           <div class="card-text">{{ item.body }}</div>
           <div class="card-meta">
-            <span><IonIcon :icon="personOutline" /> {{ item.assignee?.full_name ?? 'Personne en charge' }}</span>
-            <span v-if="!item.client && item.contact_phone"><IonIcon :icon="callOutline" /> {{ item.contact_phone }}</span>
+            <span><IonIcon :icon="personOutline" aria-hidden="true" /> {{ item.assignee?.full_name ?? 'Personne en charge' }}</span>
+            <span v-if="!item.client && item.contact_phone"><IonIcon :icon="callOutline" aria-hidden="true" /> {{ item.contact_phone }}</span>
           </div>
           <div class="card-foot">
             <IonBadge :color="statusColor(item.status.value)">{{ item.status.label }}</IonBadge>
-            <IonBadge v-if="overdue(item)" color="danger"><IonIcon :icon="alertCircle" /> En retard</IonBadge>
+            <IonBadge v-if="overdue(item)" color="danger"><IonIcon :icon="alertCircle" aria-hidden="true" /> En retard</IonBadge>
           </div>
         </template>
       </CardList>
@@ -147,7 +146,7 @@ async function refreshPage(): Promise<void> {
           <div slot="end" class="badges">
             <IonBadge :color="statusColor(request.status.value)">{{ request.status.label }}</IonBadge>
             <IonBadge v-if="overdue(request)" color="danger">
-              <IonIcon :icon="alertCircle" /> En retard
+              <IonIcon :icon="alertCircle" aria-hidden="true" /> En retard
             </IonBadge>
           </div>
         </IonItem>
@@ -164,11 +163,6 @@ async function refreshPage(): Promise<void> {
         <IonText v-if="store.error" color="danger"><p>{{ store.error }}</p></IonText>
       </div>
 
-      <IonFab v-if="auth.can('client_requests.create')" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton :router-link="{ name: 'client-request-new' }" aria-label="Noter une demande">
-          <IonIcon :icon="add" />
-        </IonFabButton>
-      </IonFab>
     </IonContent>
   </IonPage>
 </template>

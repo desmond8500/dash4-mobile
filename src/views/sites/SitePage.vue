@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { openBlob } from '@/utils/openBlob'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
@@ -94,9 +95,7 @@ async function openSynoptic(anonymous = false): Promise<void> {
       blob = await keptFile(key)
     }
     if (!blob) throw new Error("Synoptique pas encore sur le téléphone : ouvrez-le une fois avec le réseau.")
-    const url = URL.createObjectURL(blob)
-    window.open(url, '_blank')
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    await openBlob(blob, 'Synoptique')
   } catch (e) {
     const toast = await toastController.create({ message: (e as Error).message, duration: 3000, position: 'top', color: 'warning' })
     await toast.present()
@@ -135,9 +134,7 @@ async function openSystemsPdf(): Promise<void> {
       blob = await keptFile(key)
     }
     if (!blob) throw new Error('PDF pas encore sur le téléphone : ouvrez-le une fois avec le réseau.')
-    const url = URL.createObjectURL(blob)
-    window.open(url, '_blank')
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    await openBlob(blob, 'Systèmes du chantier')
   } catch (e) {
     const toast = await toastController.create({ message: (e as Error).message, duration: 3000, position: 'top', color: 'warning' })
     await toast.present()
@@ -191,9 +188,7 @@ async function rackPdf(rackId: number): Promise<void> {
       blob = await keptFile(key)
     }
     if (!blob) throw new Error('Schéma pas encore sur le téléphone : ouvrez-le une fois avec le réseau.')
-    const url = URL.createObjectURL(blob)
-    window.open(url, '_blank')
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    await openBlob(blob, 'Baie')
   } catch (e) {
     const t = await toastController.create({ message: (e as Error).message, duration: 3000, position: 'top', color: 'warning' })
     await t.present()
@@ -262,8 +257,8 @@ async function changeStatus(e: Equipment): Promise<void> {
         <IonButtons slot="start"><IonBackButton default-href="/" text="Retour" /></IonButtons>
         <IonTitle>{{ site?.project.name ?? 'Chantier' }}</IonTitle>
         <IonButtons v-if="site?.buildings.length" slot="end">
-          <IonButton aria-label="Synoptique (PDF)" @click="openSynoptic()"><IonIcon slot="icon-only" :icon="gitNetworkOutline" /></IonButton>
-          <IonButton v-if="site?.systems.length" aria-label="Systèmes (PDF)" @click="openSystemsPdf()"><IonIcon slot="icon-only" :icon="listOutline" /></IonButton>
+          <IonButton aria-label="Synoptique (PDF)" @click="openSynoptic()"><IonIcon slot="icon-only" :icon="gitNetworkOutline" aria-hidden="true" /></IonButton>
+          <IonButton v-if="site?.systems.length" aria-label="Systèmes (PDF)" @click="openSystemsPdf()"><IonIcon slot="icon-only" :icon="listOutline" aria-hidden="true" /></IonButton>
         </IonButtons>
       </IonToolbar>
       <IonToolbar v-if="site?.systems.length">
@@ -303,7 +298,7 @@ async function changeStatus(e: Equipment): Promise<void> {
             </IonItem>
             <div slot="content">
               <IonItem v-if="docsCount(s)" button :detail="true" @click="systemDocs(s)">
-                <IonIcon slot="start" :icon="attachOutline" />
+                <IonIcon slot="start" :icon="attachOutline" aria-hidden="true" />
                 <IonLabel>Documents du système ({{ docsCount(s) }})</IonLabel>
               </IonItem>
               <div v-if="site.can.manage" class="ion-padding-horizontal ion-padding-top tools">
@@ -329,7 +324,7 @@ async function changeStatus(e: Equipment): Promise<void> {
                       <p v-if="e.id < 0"><IonText color="medium">En attente d'envoi</IonText></p>
                       <p v-if="placeLabel(site, e.level_id, e.room_id)">{{ placeLabel(site, e.level_id, e.room_id) }}</p>
                       <p v-if="e.article && canStock" class="article-doc">
-                        <a href="#" @click.prevent.stop="openArticleDocs(e)"><IonIcon :icon="documentTextOutline" /> {{ e.article.designation }} · documents, liens, notes</a>
+                        <a href="#" @click.prevent.stop="openArticleDocs(e)"><IonIcon :icon="documentTextOutline" aria-hidden="true" /> {{ e.article.designation }} · documents, liens, notes</a>
                       </p>
                       <p v-for="c in e.characteristics" :key="c.label" class="char" @click.stop="copy(c.value)">
                         <span>{{ c.label }} :</span> <strong>{{ c.value }}</strong>
@@ -349,7 +344,7 @@ async function changeStatus(e: Equipment): Promise<void> {
           <IonAccordionGroup :multiple="true">
             <IonAccordion v-for="r in site.racks" :key="r.id" :value="`rack-${r.id}`">
               <IonItem slot="header">
-                <IonIcon slot="start" :icon="serverOutline" />
+                <IonIcon slot="start" :icon="serverOutline" aria-hidden="true" />
                 <IonLabel class="ion-text-wrap">
                   <h2>{{ r.name }}</h2>
                   <p>{{ r.height_u }} U · {{ r.items.length }} élément(s)<template v-if="placeLabel(site, r.level_id, r.room_id)"> · {{ placeLabel(site, r.level_id, r.room_id) }}</template></p>

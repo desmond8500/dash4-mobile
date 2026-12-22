@@ -180,8 +180,8 @@ async function actions(m: Message): Promise<void> {
             <p v-if="m.body" class="body">{{ m.body }}</p>
             <div v-if="m.files.length" class="files">
               <button v-for="d in m.files" :key="d.id" type="button" class="file" @click.stop="openFile(d, m.files)">
-                <img v-if="urls[d.id]" :src="urls[d.id]" :alt="d.name" />
-                <template v-else><IonIcon :icon="attachOutline" /> {{ d.name }}</template>
+                <img v-if="urls[d.id]" :src="urls[d.id]" :alt="d.name" loading="lazy" />
+                <template v-else><IonIcon :icon="attachOutline" aria-hidden="true" /> {{ d.name }}</template>
               </button>
             </div>
           </template>
@@ -192,7 +192,7 @@ async function actions(m: Message): Promise<void> {
       <div v-for="p in waiting" :key="p.id" class="msg mine">
         <div class="bubble pending">
           <p class="body">{{ (p.payload as { body?: string }).body || 'Photo' }}</p>
-          <span class="meta"><IonIcon :icon="timeOutline" /> {{ p.lastError ? 'Refusé : ' + p.lastError : 'En attente' }}<template v-if="store.photosWaiting(p.id)"> · {{ store.photosWaiting(p.id) }} photo(s)</template></span>
+          <span class="meta"><IonIcon :icon="timeOutline" aria-hidden="true" /> {{ p.lastError ? 'Refusé : ' + p.lastError : 'En attente' }}<template v-if="store.photosWaiting(p.id)"> · {{ store.photosWaiting(p.id) }} photo(s)</template></span>
         </div>
       </div>
       <p v-if="!messages.length && !waiting.length" class="hint">Écrivez le premier message.</p>
@@ -201,10 +201,10 @@ async function actions(m: Message): Promise<void> {
       <IonToolbar>
         <div v-if="photos.length" class="photos">{{ photos.length }} photo(s) jointe(s) <a @click="photos = []">retirer</a></div>
         <div class="composer">
-          <IonButton fill="clear" aria-label="Photo" @click="photoInput?.click()"><IonIcon :icon="cameraOutline" /></IonButton>
+          <IonButton fill="clear" aria-label="Photo" @click="photoInput?.click()"><IonIcon :icon="cameraOutline" aria-hidden="true" /></IonButton>
           <input ref="photoInput" type="file" accept="image/*" multiple hidden @change="onPhoto" />
           <IonTextarea v-model="text" :auto-grow="true" :rows="1" placeholder="Message" class="input" />
-          <IonButton fill="clear" aria-label="Envoyer" :disabled="!text.trim() && !photos.length" @click="send"><IonIcon :icon="sendOutline" /></IonButton>
+          <IonButton fill="clear" aria-label="Envoyer" :disabled="!text.trim() && !photos.length" @click="send"><IonIcon :icon="sendOutline" aria-hidden="true" /></IonButton>
         </div>
       </IonToolbar>
     </IonFooter>
@@ -261,7 +261,7 @@ async function actions(m: Message): Promise<void> {
 .meta {
   display: block;
   text-align: right;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   opacity: 0.8;
   margin-top: 2px;
 }
@@ -285,7 +285,7 @@ async function actions(m: Message): Promise<void> {
   border-radius: 6px;
 }
 .seen {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--ion-color-medium);
 }
 .hint {

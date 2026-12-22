@@ -209,7 +209,7 @@ async function refreshPage(): Promise<void> {
         <IonTitle>Accueil</IonTitle>
         <IonButtons slot="end">
           <IonButton :router-link="{ name: 'notifications' }" :aria-label="`Notifications${notifications.unread.length ? ` : ${notifications.unread.length} non lue(s)` : ''}`" class="bell">
-            <IonIcon slot="icon-only" :icon="notificationsOutline" />
+            <IonIcon slot="icon-only" :icon="notificationsOutline" aria-hidden="true" />
             <span v-if="notifications.unread.length" class="bell-count">{{ notifications.unread.length }}</span>
           </IonButton>
         </IonButtons>
@@ -236,7 +236,7 @@ async function refreshPage(): Promise<void> {
             <IonItem v-for="h in g.hits" :key="h.key" button lines="full" @click="ionRouter.push(h.route)">
               <IonThumbnail v-if="h.image !== undefined" slot="start" class="hit-thumb">
                 <img v-if="h.image" :src="h.image" :style="imagePaddingStyle(h.imagePadding)" alt="" loading="lazy" />
-                <IonIcon v-else :icon="cubeOutline" />
+                <IonIcon v-else :icon="cubeOutline" aria-hidden="true" />
               </IonThumbnail>
               <IonLabel class="ion-text-wrap"><h3>{{ h.title }}</h3><p v-if="h.subtitle">{{ h.subtitle }}</p></IonLabel>
             </IonItem>
@@ -257,7 +257,7 @@ async function refreshPage(): Promise<void> {
           <h2>{{ greeting }} {{ auth.user?.firstname }} <span aria-hidden="true">👋</span></h2>
           <p>{{ isTech ? 'Espace technicien' : 'Espace gestionnaire' }} · {{ today }}</p>
         </div>
-        <img :src="isTech ? siteArt : teamArt" alt="" class="hero-art" />
+        <img :src="isTech ? siteArt : teamArt" alt="" class="hero-art" loading="lazy" />
       </section>
 
       <!-- Chiffres clés du profil -->
@@ -279,7 +279,7 @@ async function refreshPage(): Promise<void> {
           <span v-if="intervention.project || intervention.client"><IonIcon :icon="locationOutline" aria-hidden="true" /> {{ [intervention.project?.name, intervention.project?.address ?? intervention.client?.address].filter(Boolean).join(' – ') || intervention.client?.name }}</span>
           <span v-if="hours(intervention, todayIso)"><IonIcon :icon="timeOutline" aria-hidden="true" /> {{ hours(intervention, todayIso) }}</span>
         </div>
-        <span class="today-go" aria-hidden="true"><IonIcon :icon="play" /></span>
+        <span class="today-go" aria-hidden="true"><IonIcon :icon="play" aria-hidden="true" /></span>
       </button>
 
       <!-- Actions rapides de terrain -->
@@ -470,7 +470,7 @@ async function refreshPage(): Promise<void> {
   border-radius: 999px;
   background: var(--tyto-gold);
   color: var(--tyto-gold-contrast);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.1rem;
 }
@@ -550,7 +550,7 @@ async function refreshPage(): Promise<void> {
   padding-top: 0.2rem;
 }
 .stat-hint {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--ion-color-medium);
 }
 .stat-hint.up {
@@ -570,7 +570,7 @@ async function refreshPage(): Promise<void> {
   border-radius: 999px;
   background: var(--ion-color-danger);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 800;
   line-height: 1.3rem;
   text-align: center;
@@ -620,7 +620,7 @@ async function refreshPage(): Promise<void> {
   vertical-align: -2px;
 }
 .today-kicker {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -792,7 +792,7 @@ async function refreshPage(): Promise<void> {
   color: var(--ion-color-primary-contrast);
 }
 .day-name {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   text-transform: capitalize;
   opacity: 0.8;
 }
@@ -803,7 +803,7 @@ async function refreshPage(): Promise<void> {
 .day-dot {
   min-width: 1.1rem;
   height: 1.1rem;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   line-height: 1.1rem;
   border-radius: 999px;
 }

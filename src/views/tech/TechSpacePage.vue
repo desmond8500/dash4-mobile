@@ -3,11 +3,10 @@ import { matches } from '@/utils/home'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import {
+  IonButtons,
   IonBadge,
   IonButton,
   IonContent,
-  IonFab,
-  IonFabButton,
   IonHeader,
   IonIcon,
   IonItem,
@@ -118,7 +117,7 @@ const shownRequests = computed(() =>
 <template>
   <IonPage>
     <IonHeader>
-      <IonToolbar><IonTitle>Accès et infos</IonTitle></IonToolbar>
+      <IonToolbar><IonTitle>Accès et infos</IonTitle><IonButtons slot="end"><IonButton v-if="auth.can('tech_access_requests.create')" :router-link="{ name: 'access-request-new' }" aria-label="Demander un accès"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton></IonButtons></IonToolbar>
       <IonToolbar><IonSearchbar v-model="query" :debounce="150" placeholder="Titre, tâche, projet…" aria-label="Rechercher" /></IonToolbar>
       <IonToolbar v-if="store.canShares() && store.canRequests()">
         <IonSegment v-model="segment">
@@ -134,7 +133,7 @@ const shownRequests = computed(() =>
       <template v-if="segment === 'infos'">
         <IonList inset>
           <IonItem v-for="s in shownShares" :key="s.id" :router-link="{ name: 'tech-share', params: { id: s.id } }" detail>
-            <IonIcon slot="start" :icon="s.is_recipient && !s.read_at ? ellipseOutline : keyOutline" :color="s.is_recipient && !s.read_at ? 'primary' : 'medium'" />
+            <IonIcon slot="start" :icon="s.is_recipient && !s.read_at ? ellipseOutline : keyOutline" :color="s.is_recipient && !s.read_at ? 'primary' : 'medium'" aria-hidden="true" />
             <IonLabel class="ion-text-wrap">
               <h3>{{ s.title }}</h3>
               <p>{{ [s.category.label, s.task?.title ?? s.project?.name].filter(Boolean).join(' · ') }}</p>
@@ -151,7 +150,7 @@ const shownRequests = computed(() =>
         <IonList v-if="store.pendingRequests.length" inset>
           <IonListHeader><IonLabel>En attente d'envoi</IonLabel></IonListHeader>
           <IonItem v-for="p in store.pendingRequests" :key="p.id">
-            <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" />
+            <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" aria-hidden="true" />
             <IonLabel class="ion-text-wrap"><h3>{{ p.payload.subject }}</h3><p v-if="p.lastError"><IonText color="danger">{{ p.lastError }}</IonText></p></IonLabel>
           </IonItem>
         </IonList>
@@ -179,9 +178,6 @@ const shownRequests = computed(() =>
         </div>
       </template>
 
-      <IonFab v-if="auth.can('tech_access_requests.create')" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton :router-link="{ name: 'access-request-new' }" aria-label="Demander un accès"><IonIcon :icon="add" /></IonFabButton>
-      </IonFab>
     </IonContent>
   </IonPage>
 </template>

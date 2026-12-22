@@ -1,4 +1,4 @@
-import { ApiError } from '@dash4/shared'
+import { MAX_SERVER_ERRORS, SERVER_RETRY_MS, failureKind, failureMessage } from './retry'
 
 /**
  * File d'attente des actions faites hors ligne.
@@ -20,8 +20,27 @@ export interface OutboxItem {
   payload: Record<string, unknown>
   createdAt: number
   attempts: number
-  /** Dernière erreur renvoyée par l'API (action refusée, à corriger ou supprimer). */
+  /** Erreurs internes du serveur de suite. */
+  serverErrors?: number
+  /** Action mise de côté : la raison (refusée par l'API, à corriger ou supprimer ; ou erreur du serveur). */
   lastError?: string
+  /** Erreur du serveur : prochain essai automatique. Absent : refus, à relancer à la main. */
+  retryAt?: number
+}
+
+/** Fiche visée par une action (« projects/7 »), ou null pour une création (« projects »). */
+export function recordOf(path: string): string | null {
+  return /^[\w-]+\/[^/]+/.exec(path)?.[0] ?? null
+}
+
+/**
+ * Vrai si `item` doit attendre `earlier`, mise de côté avant elle : elle parle de la fiche que `earlier` crée,
+ * ou elle modifie la même fiche alors que `earlier` sera renvoyée (sinon l'ancienne valeur écraserait la nouvelle).
+ */
+export function dependsOn(item: OutboxItem, earlier: OutboxItem): boolean {
+  if (item.path.includes(earlier.id) || JSON.stringify(item.payload).includes(earlier.id)) return true
+  const record = recordOf(item.path)
+  return earlier.retryAt !== undefined && record !== null && record === recordOf(earlier.path)
 }
 
 export interface OutboxStore {
@@ -46,6 +65,7 @@ export function newClientUuid(): string {
 
 export function createOutbox(store: OutboxStore, send: SendFn) {
   let flushing: Promise<FlushResult> | null = null
+  let lastCreatedAt = 0
 
   async function enqueue(
     action: Pick<OutboxItem, 'type' | 'label' | 'method' | 'path' | 'payload'>,
@@ -56,7 +76,8 @@ export function createOutbox(store: OutboxStore, send: SendFn) {
       id,
       // client_uuid seulement pour une création : l'API le refuse sur une modification
       payload: action.method === 'POST' ? { ...action.payload, client_uuid: id } : { ...action.payload },
-      createdAt: Date.now(),
+      // Toujours croissant : deux actions dans la même milliseconde gardent leur ordre
+      createdAt: (lastCreatedAt = Math.max(Date.now(), lastCreatedAt + 1)),
       attempts: 0,
     }
     await store.put(item)
@@ -66,24 +87,36 @@ export function createOutbox(store: OutboxStore, send: SendFn) {
   async function flushOnce(): Promise<FlushResult> {
     const result: FlushResult = { sent: 0, failed: 0, interrupted: false }
 
+    const aside: OutboxItem[] = []
+
     for (const item of await store.all()) {
+      const waiting = item.lastError !== undefined && !(item.retryAt !== undefined && item.retryAt <= Date.now())
+      if (waiting || aside.some((earlier) => dependsOn(item, earlier))) {
+        aside.push(item)
+        continue
+      }
       try {
         await send(item)
         await store.delete(item.id)
         result.sent++
       } catch (error) {
-        const retryLater =
-          !(error instanceof ApiError) || error.status === 0 || error.status === 401 || error.status === 429 || error.status >= 500
+        const kind = failureKind(error)
+        const serverErrors = kind === 'server' ? (item.serverErrors ?? 0) + 1 : 0
+        const next: OutboxItem = { ...item, attempts: item.attempts + 1, serverErrors }
 
-        if (retryLater) {
+        if (kind === 'later' || (kind === 'server' && serverErrors < MAX_SERVER_ERRORS)) {
           // Pas de réseau, session expirée ou serveur indisponible : on réessaiera, dans le même ordre
-          await store.put({ ...item, attempts: item.attempts + 1 })
+          await store.put(next)
           result.interrupted = true
           break
         }
 
-        // Action refusée par l'API (validation, droits) : on la garde avec l'erreur et on passe à la suivante
-        await store.put({ ...item, attempts: item.attempts + 1, lastError: error.message })
+        // Refusée par l'API, ou erreur du serveur qui se répète : mise de côté, les suivantes partent
+        next.lastError = failureMessage(error)
+        if (kind === 'server') next.retryAt = Date.now() + SERVER_RETRY_MS
+        else delete next.retryAt
+        await store.put(next)
+        aside.push(next)
         result.failed++
       }
     }
@@ -99,9 +132,18 @@ export function createOutbox(store: OutboxStore, send: SendFn) {
     return flushing
   }
 
+  /** Remet une action mise de côté dans la file, avec un contenu corrigé si besoin. */
+  async function retry(id: string, payload?: Record<string, unknown>): Promise<void> {
+    const item = (await store.all()).find((i) => i.id === id)
+    if (!item) return
+    const { lastError: _lastError, retryAt: _retryAt, ...rest } = item
+    await store.put({ ...rest, serverErrors: 0, payload: payload ? { ...item.payload, ...payload } : item.payload })
+  }
+
   return {
     enqueue,
     flush,
+    retry,
     all: () => store.all(),
     remove: (id: string) => store.delete(id),
     clear: () => store.clear(),

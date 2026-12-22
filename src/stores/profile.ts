@@ -7,6 +7,7 @@ import { plain } from '@/offline/collection'
 import { applyProfile } from '@/utils/profile'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
+import { useUploadsStore } from './uploads'
 
 const CVS_KEY = 'profile.cvs'
 const AVATAR_KEY = 'profile.avatar'
@@ -19,6 +20,7 @@ const AVATAR_KEY = 'profile.avatar'
 export const useProfileStore = defineStore('profile', () => {
   const auth = useAuthStore()
   const sync = useSyncStore()
+  const uploads = useUploadsStore()
   const cvs = ref<Cv[]>([])
   const pendingAvatar = ref<string | null>(null)
 
@@ -45,23 +47,21 @@ export const useProfileStore = defineStore('profile', () => {
   }
 
   async function setAvatar(blob: Blob): Promise<void> {
-    await kv.set(AVATAR_KEY, blob)
+    await uploads.keep(AVATAR_KEY, blob, 'Photo de profil')
     pendingAvatar.value = URL.createObjectURL(blob)
     await uploadAvatar().catch(() => undefined)
   }
 
   async function uploadAvatar(): Promise<void> {
-    const blob = await kv.get<Blob>(AVATAR_KEY)
-    if (!blob || !sync.online) return
-    await auth.setLocal(await api.profile.uploadAvatar(blob, 'photo.jpg'))
-    await kv.delete(AVATAR_KEY)
-    pendingAvatar.value = null
+    if (!sync.online) return
+    if (await uploads.attempt(AVATAR_KEY, 'Photo de profil', async (blob) => auth.setLocal(await api.profile.uploadAvatar(blob, 'photo.jpg')))) pendingAvatar.value = null
   }
 
   sync.onFlushed(() => {
     void auth.refresh()
     void uploadAvatar().catch(() => undefined)
   })
+  uploads.onRetry(() => void uploadAvatar().catch(() => undefined))
   onWipe(() => {
     cvs.value = []
     pendingAvatar.value = null

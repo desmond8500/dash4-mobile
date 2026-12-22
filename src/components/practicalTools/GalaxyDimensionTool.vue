@@ -33,7 +33,7 @@ async function copy(): Promise<void> {
   <section v-if="result" class="result" aria-live="polite">
     <div class="codes-row">
       <span class="codes">{{ codesText || '—' }}</span>
-      <IonButton fill="clear" aria-label="Copier les codes" :disabled="!codesText" @click="copy"><IonIcon slot="icon-only" :icon="copyOutline" /></IonButton>
+      <IonButton fill="clear" aria-label="Copier les codes" :disabled="!codesText" @click="copy"><IonIcon slot="icon-only" :icon="copyOutline" aria-hidden="true" /></IonButton>
     </div>
     <IonText v-if="result.tooLong" color="warning"><p>{{ Array.from(converted).length }} caractères : la centrale ne garde que les {{ GALAXY_DIMENSION_MAX_LENGTH }} premiers.</p></IonText>
     <IonText v-if="result.unknown.length" color="danger"><p>Sans code sur la centrale (ignoré) : {{ result.unknown.map((c) => `« ${c} »`).join(', ') }}</p></IonText>

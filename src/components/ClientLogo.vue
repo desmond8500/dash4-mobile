@@ -17,7 +17,7 @@ watch(
     class="client-logo"
     :style="{ width: `${props.size}px`, height: `${props.size}px`, fontSize: `${props.size * 0.38}px` }"
   >
-    <img v-if="props.url && !broken" :src="props.url" alt="" @error="broken = true" />
+    <img v-if="props.url && !broken" :src="props.url" alt="" @error="broken = true" loading="lazy" />
     <span v-else aria-hidden="true">{{ initials(props.name) }}</span>
   </span>
 </template>
@@ -31,7 +31,7 @@ watch(
   border-radius: 8px;
   overflow: hidden;
   background: var(--ion-color-light);
-  color: var(--ion-color-medium-shade);
+  color: var(--ion-text-color);
   font-weight: 600;
 }
 

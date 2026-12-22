@@ -1,3 +1,4 @@
+import { openBlob } from '@/utils/openBlob'
 import type { Document } from '@dash4/shared'
 import { api } from '@/services/api'
 import { kv } from './db'
@@ -147,7 +148,5 @@ export async function prefetchDocument(doc: DocumentRef): Promise<void> {
 /** Ouvre un document (copie du téléphone si possible). */
 export async function openDocument(doc: DocumentRef): Promise<void> {
   const blob = await documentBlob(doc)
-  const url = URL.createObjectURL(blob)
-  window.open(url, '_blank')
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  await openBlob(blob, doc.name)
 }

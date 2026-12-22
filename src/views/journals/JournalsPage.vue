@@ -9,8 +9,6 @@ import {
   IonButton,
   IonButtons,
   IonContent,
-  IonFab,
-  IonFabButton,
   IonHeader,
   IonIcon,
   IonItem,
@@ -33,6 +31,8 @@ import { filterJournals, groupJournalsByMonth, journalProjectOptions } from '@/u
 import { add, calendarOutline, cloudOfflineOutline, imagesOutline, peopleOutline } from 'ionicons/icons'
 import { useAuthStore } from '@/stores/auth'
 import { useJournalsStore } from '@/stores/journals'
+import { useProgressive } from '@/composables/useProgressive'
+import LoadMore from '@/components/LoadMore.vue'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Rapports d'intervention : les miens, ceux en attente d'envoi. */
@@ -56,7 +56,9 @@ const type = ref<JournalType | null>(null)
 const projectId = ref<number | null>(null)
 const projects = computed(() => journalProjectOptions([store.sorted.map((j) => j.project)]))
 const shown = computed(() => filterJournals(store.sorted, { mine: mine.value, type: type.value, projectId: projectId.value, query: query.value }, auth.user?.id ?? null, matches))
-const months = computed(() => groupJournalsByMonth(shown.value))
+// Longue liste : la suite s'affiche au défilement
+const { visible, hasMore, more } = useProgressive(shown, () => [query.value, mine.value, type.value, projectId.value])
+const months = computed(() => groupJournalsByMonth(visible.value))
 const filtered = computed(() => mine.value || !!type.value || !!projectId.value || !!query.value.trim())
 function clearFilters(): void {
   mine.value = false
@@ -70,7 +72,7 @@ function clearFilters(): void {
   <IonPage>
     <IonHeader>
       <IonToolbar><IonTitle>Rapports</IonTitle>
-        <IonButtons slot="end"><ViewModeButton v-model="viewMode" /></IonButtons></IonToolbar>
+        <IonButtons slot="end"><ViewModeButton v-model="viewMode" /><IonButton v-if="auth.can('journals.create')" :router-link="{ name: 'journal-new' }" aria-label="Nouveau rapport"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton></IonButtons></IonToolbar>
       <IonToolbar><IonSearchbar v-model="query" :debounce="150" placeholder="Titre, projet, client, intervenant…" aria-label="Rechercher" /></IonToolbar>
       <IonToolbar>
         <IonSegment :value="mine ? 'mine' : 'all'" @ion-change="mine = $event.detail.value === 'mine'">
@@ -95,7 +97,7 @@ function clearFilters(): void {
       <IonList v-if="store.pending.length" inset>
         <IonListHeader><IonLabel>En attente d'envoi</IonLabel></IonListHeader>
         <IonItem v-for="p in store.pending" :key="p.id">
-          <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" />
+          <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" aria-hidden="true" />
           <IonLabel class="ion-text-wrap">
             <h3>{{ p.payload.title }}</h3>
             <p v-if="store.photosWaiting(p.id)">{{ store.photosWaiting(p.id) }} photo(s)</p>
@@ -104,7 +106,7 @@ function clearFilters(): void {
         </IonItem>
       </IonList>
 
-      <CardList v-if="viewMode === 'cards'" :items="shown" :to="(j) => ({ name: 'journal', params: { id: j.id } })">
+      <CardList v-if="viewMode === 'cards'" :items="visible" :to="(j) => ({ name: 'journal', params: { id: j.id } })">
         <template #card="{ item }">
           <div class="card-head">
             <div>
@@ -113,9 +115,9 @@ function clearFilters(): void {
             </div>
           </div>
           <div class="card-meta">
-            <span><IonIcon :icon="calendarOutline" /> {{ date(item.date) }}</span>
-            <span v-if="item.participants?.length"><IonIcon :icon="peopleOutline" /> {{ item.participants.map((p) => p.name).join(', ') }}</span>
-            <span v-if="item.photos_count || store.photosWaiting(item.client_uuid)"><IonIcon :icon="imagesOutline" /> {{ (item.photos_count ?? 0) + store.photosWaiting(item.client_uuid) }} photo(s)</span>
+            <span><IonIcon :icon="calendarOutline" aria-hidden="true" /> {{ date(item.date) }}</span>
+            <span v-if="item.participants?.length"><IonIcon :icon="peopleOutline" aria-hidden="true" /> {{ item.participants.map((p) => p.name).join(', ') }}</span>
+            <span v-if="item.photos_count || store.photosWaiting(item.client_uuid)"><IonIcon :icon="imagesOutline" aria-hidden="true" /> {{ (item.photos_count ?? 0) + store.photosWaiting(item.client_uuid) }} photo(s)</span>
           </div>
           <div class="card-foot"><IonBadge color="medium">{{ item.type.label }}</IonBadge></div>
         </template>
@@ -130,11 +132,12 @@ function clearFilters(): void {
           </IonLabel>
           <div slot="end" class="end">
             <IonBadge color="medium">{{ j.type.label }}</IonBadge>
-            <IonNote v-if="j.photos_count || store.photosWaiting(j.client_uuid)"><IonIcon :icon="imagesOutline" /> {{ (j.photos_count ?? 0) + store.photosWaiting(j.client_uuid) }}</IonNote>
+            <IonNote v-if="j.photos_count || store.photosWaiting(j.client_uuid)"><IonIcon :icon="imagesOutline" aria-hidden="true" /> {{ (j.photos_count ?? 0) + store.photosWaiting(j.client_uuid) }}</IonNote>
           </div>
         </IonItem>
       </IonList>
       </template>
+      <LoadMore :has-more="hasMore" @more="more" />
       <div v-if="!store.sorted.length && !store.pending.length" class="ion-padding ion-text-center">
         <IonText color="medium"><p>Aucun rapport. Touchez + après une intervention, même sans réseau.</p></IonText>
       </div>
@@ -144,9 +147,6 @@ function clearFilters(): void {
       </div>
       <p v-else-if="filtered && shown.length" class="ion-text-center"><IonNote>{{ shown.length }} rapport{{ shown.length > 1 ? 's' : '' }}</IonNote></p>
 
-      <IonFab v-if="auth.can('journals.create')" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton :router-link="{ name: 'journal-new' }" aria-label="Nouveau rapport"><IonIcon :icon="add" /></IonFabButton>
-      </IonFab>
     </IonContent>
   </IonPage>
 </template>

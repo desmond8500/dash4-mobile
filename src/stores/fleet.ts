@@ -6,6 +6,7 @@ import { kv, onWipe } from '@/offline/db'
 import { plain } from '@/offline/collection'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
+import { useUploadsStore } from './uploads'
 import { pendingMileages, sortVehicles } from '@/utils/fleet'
 
 const ITEMS_KEY = 'fleet.items'
@@ -23,6 +24,7 @@ export const FLEET_PERMISSIONS = ['vehicles.view', 'vehicles.view.own']
 export const useFleetStore = defineStore('fleet', () => {
   const auth = useAuthStore()
   const sync = useSyncStore()
+  const uploads = useUploadsStore()
 
   const items = ref<Vehicle[]>([])
   /** Photos prises sur le téléphone, envoyées dès que le réseau est là (galerie du véhicule). */
@@ -85,7 +87,7 @@ export const useFleetStore = defineStore('fleet', () => {
    */
   async function addPhoto(vehicle: Vehicle, photo: Blob, main = false): Promise<void> {
     const id = globalThis.crypto.randomUUID()
-    await kv.set(photoKey(id), photo)
+    await uploads.keep(photoKey(id), photo, `Photo du véhicule ${vehicle.name}`)
     pendingPhotos.value = [...pendingPhotos.value, { id, vehicleId: vehicle.id, ...(main ? { main: true } : {}) }]
     await kv.set(PHOTOS_KEY, plain(pendingPhotos.value))
     await uploadPhotos().catch(() => undefined)
@@ -94,22 +96,16 @@ export const useFleetStore = defineStore('fleet', () => {
   async function uploadPhotos(): Promise<void> {
     if (!sync.online) return
     for (const p of [...pendingPhotos.value]) {
-      const blob = await kv.get<Blob>(photoKey(p.id))
-      if (blob) {
-        try {
-          if (p.main) {
-            const updated = await api.photos.upload('vehicles', p.vehicleId, blob, 'vehicule.jpg')
-            items.value = items.value.map((v) => (v.id === updated.id ? updated : v))
-            await kv.set(ITEMS_KEY, plain(items.value))
-          } else {
-            await api.documents.upload('vehicles', p.vehicleId, blob, `photo-${new Date().toISOString().slice(0, 10)}.jpg`)
-          }
-        } catch (e) {
-          // Plus de réseau : on réessaiera ; refus de l'API (droit retiré, fichier refusé) : la photo est abandonnée
-          if (e instanceof ApiError && e.status === 0) return
+      const done = await uploads.attempt(photoKey(p.id), 'Photo de véhicule', async (blob) => {
+        if (p.main) {
+          const updated = await api.photos.upload('vehicles', p.vehicleId, blob, 'vehicule.jpg')
+          items.value = items.value.map((v) => (v.id === updated.id ? updated : v))
+          await kv.set(ITEMS_KEY, plain(items.value))
+        } else {
+          await api.documents.upload('vehicles', p.vehicleId, blob, `photo-${new Date().toISOString().slice(0, 10)}.jpg`)
         }
-      }
-      await kv.delete(photoKey(p.id))
+      })
+      if (!done) continue
       pendingPhotos.value = pendingPhotos.value.filter((x) => x.id !== p.id)
       await kv.set(PHOTOS_KEY, plain(pendingPhotos.value))
     }
@@ -121,6 +117,7 @@ export const useFleetStore = defineStore('fleet', () => {
   /** Relevés en attente d'envoi pour ce véhicule. */
   const pendingFor = (vehicleId: number) => pendingMileages(sync.pending, vehicleId)
 
+  uploads.onRetry(() => void load().then(uploadPhotos).catch(() => undefined))
   sync.onFlushed(() => void refresh().catch(() => undefined))
   // Au retour du réseau, même sans autre action en attente
   watch(() => sync.online, (online) => online && void uploadPhotos().catch(() => undefined))

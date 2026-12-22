@@ -7,6 +7,7 @@ import { mergeChanges, pendingCreations, plain } from '@/offline/collection'
 import { applyReception } from '@/utils/purchases'
 import { useAuthStore } from './auth'
 import { useSyncStore } from './sync'
+import { useUploadsStore } from './uploads'
 
 const ITEMS_KEY = 'purchases.items'
 const SYNCED_AT_KEY = 'purchases.syncedAt'
@@ -31,6 +32,7 @@ interface PendingPhoto {
 export const usePurchasesStore = defineStore('purchases', () => {
   const auth = useAuthStore()
   const sync = useSyncStore()
+  const uploads = useUploadsStore()
 
   const items = ref<Purchase[]>([])
   const syncedAt = ref<string | null>(null)
@@ -119,7 +121,7 @@ export const usePurchasesStore = defineStore('purchases', () => {
     const key = globalThis.crypto.randomUUID()
     const date = new Date().toISOString().slice(0, 10)
     const entry: PendingPhoto = { key, purchaseId: purchase.id, name: `Facture fournisseur ${purchase.number} ${date}.jpg` }
-    await kv.set(photoKey(key), photo)
+    await uploads.keep(photoKey(key), photo, entry.name.replace(/\.jpg$/, ''))
     photos.value = [...photos.value, entry]
     await kv.set(PHOTOS_KEY, plain(photos.value))
     await uploadPhotos().catch(() => undefined)
@@ -128,14 +130,8 @@ export const usePurchasesStore = defineStore('purchases', () => {
 
   async function uploadPhotos(): Promise<void> {
     for (const entry of [...photos.value]) {
-      const blob = await kv.get<Blob>(photoKey(entry.key))
-      try {
-        if (blob) await api.documents.upload('purchases', entry.purchaseId, blob, entry.name, entry.name.replace(/\.jpg$/, ''))
-      } catch (e) {
-        // Pas de réseau : on réessaiera ; autre refus (achat supprimé, droits) : la photo est abandonnée
-        if (!(e instanceof ApiError) || e.status === 0 || e.status >= 500) return
-      }
-      await kv.delete(photoKey(entry.key))
+      const title = entry.name.replace(/\.jpg$/, '')
+      if (!(await uploads.attempt(photoKey(entry.key), title, (blob) => api.documents.upload('purchases', entry.purchaseId, blob, entry.name, title)))) continue
       photos.value = photos.value.filter((p) => p.key !== entry.key)
       await kv.set(PHOTOS_KEY, plain(photos.value))
     }
@@ -150,6 +146,7 @@ export const usePurchasesStore = defineStore('purchases', () => {
     loaded.value = false
   }
 
+  uploads.onRetry(() => void load().then(uploadPhotos).catch(() => undefined))
   sync.onFlushed(() => void refresh().catch(() => undefined))
   onWipe(reset)
 

@@ -61,7 +61,7 @@ circle {
 
 small {
   margin-top: 0.15rem;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--ion-color-medium);
 }
 </style>

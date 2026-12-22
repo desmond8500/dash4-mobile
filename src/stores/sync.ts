@@ -3,8 +3,9 @@ import { computed, ref } from 'vue'
 import { Network } from '@capacitor/network'
 import { App } from '@capacitor/app'
 import { createOutbox, type OutboxItem } from '@/offline/outbox'
-import { indexedDbOutboxStore } from '@/offline/db'
-import { api } from '@/services/api'
+import { indexedDbOutboxStore, onWipe } from '@/offline/db'
+import { api, tokenStorage } from '@/services/api'
+import { useUploadsStore } from './uploads'
 
 const FLUSH_INTERVAL_MS = 60_000
 
@@ -13,6 +14,7 @@ const FLUSH_INTERVAL_MS = 60_000
  * au retour du réseau, au retour de l'application au premier plan et toutes les minutes.
  */
 export const useSyncStore = defineStore('sync', () => {
+  const uploads = useUploadsStore()
   const online = ref(typeof navigator === 'undefined' ? true : navigator.onLine)
   const pending = ref<OutboxItem[]>([])
   const syncing = ref(false)
@@ -31,22 +33,46 @@ export const useSyncStore = defineStore('sync', () => {
 
   const pendingCount = computed(() => pending.value.length)
   const failedItems = computed(() => pending.value.filter((item) => item.lastError))
+  /** Tout ce qui n'est pas encore sur le serveur : actions et photos. */
+  const unsentCount = computed(() => pending.value.length + uploads.count)
+  /** Envois mis de côté, qui demandent un coup d'œil. */
+  const problemCount = computed(() => failedItems.value.length + uploads.failed.length)
 
   async function refreshPending(): Promise<void> {
     pending.value = await outbox.all()
   }
 
+  let again = false
+
   async function flush(): Promise<void> {
+    // Session expirée : tout reste sur le téléphone jusqu'à la reconnexion
+    if (syncing.value) again = true
     if (!online.value || syncing.value) return
+    again = false
     syncing.value = true
+    if (!(await tokenStorage.get())) {
+      syncing.value = false
+      return
+    }
     try {
       const result = await outbox.flush()
       if (!result.interrupted) lastSync.value = Date.now()
+      if (result.interrupted) again = false
       if (result.sent > 0) flushedListeners.forEach((listener) => listener())
     } finally {
       syncing.value = false
       await refreshPending()
     }
+    await uploads.flushTargets().catch(() => undefined)
+    // Action ajoutée pendant l'envoi
+    if (again) await flush()
+  }
+
+  /** Relance une action mise de côté, avec un contenu corrigé si besoin. */
+  async function retry(id: string, payload?: Record<string, unknown>): Promise<void> {
+    await outbox.retry(id, payload)
+    await refreshPending()
+    await flush()
   }
 
   /** Ajoute une action à la file et tente de l'envoyer tout de suite. */
@@ -62,6 +88,10 @@ export const useSyncStore = defineStore('sync', () => {
     await refreshPending()
   }
 
+  onWipe(() => {
+    pending.value = []
+  })
+
   let started = false
 
   async function start(): Promise<void> {
@@ -69,7 +99,7 @@ export const useSyncStore = defineStore('sync', () => {
     started = true
 
     online.value = (await Network.getStatus()).connected
-    await refreshPending()
+    await Promise.all([refreshPending(), uploads.load()])
 
     await Network.addListener('networkStatusChange', (status) => {
       online.value = status.connected
@@ -83,5 +113,5 @@ export const useSyncStore = defineStore('sync', () => {
     void flush()
   }
 
-  return { online, pending, syncing, lastSync, pendingCount, failedItems, start, flush, enqueue, discard, refreshPending, onFlushed }
+  return { online, pending, syncing, lastSync, pendingCount, failedItems, unsentCount, problemCount, retry, start, flush, enqueue, discard, refreshPending, onFlushed }
 })

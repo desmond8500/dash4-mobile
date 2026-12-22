@@ -23,7 +23,7 @@ function remove(index: number): void {
     <IonListHeader>
       <IonLabel>{{ title }}</IonLabel>
       <IonButton @click="add">
-        <IonIcon slot="start" :icon="addCircleOutline" />
+        <IonIcon slot="start" :icon="addCircleOutline" aria-hidden="true" />
         Ajouter
       </IonButton>
     </IonListHeader>
@@ -40,7 +40,7 @@ function remove(index: number): void {
       <IonItem class="label">
         <IonInput v-model="row.label" label="Libellé" label-placement="stacked" placeholder="Bureau, WhatsApp…" />
         <IonButton slot="end" fill="clear" color="danger" :aria-label="`Retirer ${row.value || 'cette ligne'}`" @click="remove(index)">
-          <IonIcon slot="icon-only" :icon="trashOutline" />
+          <IonIcon slot="icon-only" :icon="trashOutline" aria-hidden="true" />
         </IonButton>
       </IonItem>
     </div>

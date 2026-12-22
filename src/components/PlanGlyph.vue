@@ -20,7 +20,7 @@ const src = computed(() => (isTintableIcon(props.icon) ? (tinted.value ?? props.
 </script>
 
 <template>
-  <img v-if="props.icon?.file_path && props.image" :src="src ?? undefined" alt="" class="glyph" :style="{ transform: `rotate(${props.rotation ?? 0}deg)${props.mirrored ? ' scaleX(-1)' : ''}` }" />
+  <img v-if="props.icon?.file_path && props.image" :src="src ?? undefined" alt="" class="glyph" :style="{ transform: `rotate(${props.rotation ?? 0}deg)${props.mirrored ? ' scaleX(-1)' : ''}` }" loading="lazy" />
   <svg v-else class="glyph" viewBox="-1 -1 26 26" aria-hidden="true" :style="{ transform: `rotate(${props.rotation ?? 0}deg)` }">
     <!-- Miroir : seule la forme est retournée, le code (DOF, NC2…) reste lisible -->
     <g :transform="props.mirrored ? 'matrix(-1 0 0 1 24 0)' : undefined">

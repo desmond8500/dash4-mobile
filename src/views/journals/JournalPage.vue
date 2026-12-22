@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { openBlob } from '@/utils/openBlob'
 import MarkdownView from '@/components/MarkdownView.vue'
 import { computed, onMounted, ref } from 'vue'
 import {
@@ -69,9 +70,7 @@ async function openPdf(): Promise<void> {
   if (!journal.value) return
   if (!sync.online) return void toast('Le PDF du rapport demande le réseau.', 'warning')
   try {
-    const url = URL.createObjectURL(await api.journals.pdf(journal.value.id))
-    window.open(url, '_blank')
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    await openBlob(await api.journals.pdf(journal.value.id), `Rapport ${journal.value.title}`)
   } catch (e) {
     void toast((e as Error).message, 'danger')
   }
@@ -132,8 +131,8 @@ onMounted(async () => {
         <IonButtons slot="start"><IonBackButton default-href="/rapports" text="Retour" /></IonButtons>
         <IonTitle>{{ journal?.title ?? 'Rapport' }}</IonTitle>
         <IonButtons v-if="journal" slot="end">
-          <IonButton v-if="journal.can.update" aria-label="Modifier" :router-link="{ name: 'journal-edit', params: { id: journal.id } }"><IonIcon slot="icon-only" :icon="createOutline" /></IonButton>
-          <IonButton aria-label="Actions" @click="actions"><IonIcon slot="icon-only" :icon="ellipsisHorizontal" /></IonButton>
+          <IonButton v-if="journal.can.update" aria-label="Modifier" :router-link="{ name: 'journal-edit', params: { id: journal.id } }"><IonIcon slot="icon-only" :icon="createOutline" aria-hidden="true" /></IonButton>
+          <IonButton aria-label="Actions" @click="actions"><IonIcon slot="icon-only" :icon="ellipsisHorizontal" aria-hidden="true" /></IonButton>
         </IonButtons>
       </IonToolbar>
     </IonHeader>
@@ -155,7 +154,7 @@ onMounted(async () => {
           <IonItem v-if="hours"><IonLabel>Horaires</IonLabel><IonNote slot="end">{{ hours }}</IonNote></IonItem>
           <IonItem v-if="journal.creator"><IonLabel>Rédigé par</IonLabel><IonNote slot="end">{{ journal.creator.full_name }}</IonNote></IonItem>
           <IonItem v-if="mapUrl" :href="mapUrl" target="_blank" detail>
-            <IonIcon slot="start" :icon="locationOutline" color="medium" /><IonLabel>Position de l'intervention</IonLabel>
+            <IonIcon slot="start" :icon="locationOutline" color="medium" aria-hidden="true" /><IonLabel>Position de l'intervention</IonLabel>
           </IonItem>
         </IonList>
         <IonList v-if="journal.summary" inset>
@@ -173,18 +172,18 @@ onMounted(async () => {
           <IonListHeader><IonLabel>{{ s.title }}</IonLabel></IonListHeader>
           <IonItem><IonLabel class="ion-text-wrap"><MarkdownView :text="s.body" /></IonLabel></IonItem>
           <div v-if="s.id && sectionPhotos[s.id]?.length" class="photos ion-padding">
-            <img v-for="p in sectionPhotos[s.id]" :key="p.url" :src="p.url" :alt="p.name" @click="openPhotos(sectionPhotos[s.id]!, p.url)" />
+            <img v-for="p in sectionPhotos[s.id]" :key="p.url" :src="p.url" :alt="p.name" @click="openPhotos(sectionPhotos[s.id]!, p.url)" loading="lazy" />
           </div>
           <IonItem v-else-if="s.photos?.length && !sync.online" lines="none"><IonNote>{{ s.photos.length }} photo(s), visibles avec le réseau.</IonNote></IonItem>
         </IonList>
         <div v-if="photos.length" class="photos ion-padding">
-          <img v-for="p in photos" :key="p.url" :src="p.url" :alt="p.name" @click="openPhotos(photos, p.url)" />
+          <img v-for="p in photos" :key="p.url" :src="p.url" :alt="p.name" @click="openPhotos(photos, p.url)" loading="lazy" />
         </div>
         <p v-else-if="store.photosWaiting(journal.client_uuid, journal.id)" class="ion-padding"><IonNote>{{ store.photosWaiting(journal.client_uuid, journal.id) }} photo(s) en attente d'envoi.</IonNote></p>
         <IonList v-if="journal.emails?.length" inset>
           <IonListHeader><IonLabel>Envois par e-mail</IonLabel></IonListHeader>
           <IonItem v-for="e in journal.emails" :key="e.id">
-            <IonIcon slot="start" :icon="mailOutline" color="medium" />
+            <IonIcon slot="start" :icon="mailOutline" color="medium" aria-hidden="true" />
             <IonLabel class="ion-text-wrap"><h3>{{ e.to.join(', ') }}</h3><p>{{ [sentAt(e.sent_at), e.sender?.full_name].filter(Boolean).join(' · ') }}</p></IonLabel>
           </IonItem>
         </IonList>

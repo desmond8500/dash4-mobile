@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { openBlob } from '@/utils/openBlob'
 import { computed, onMounted, reactive, ref } from 'vue'
 import {
   IonAvatar,
@@ -123,9 +124,11 @@ async function setNotification(category: NotificationCategory, on: boolean): Pro
 
 async function openCv(cv: Cv): Promise<void> {
   if (!sync.online) return void toast('Le PDF du CV demande le réseau.', 'warning')
-  const url = URL.createObjectURL(await api.cvs.pdf(cv.id))
-  window.open(url, '_blank')
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  try {
+    await openBlob(await api.cvs.pdf(cv.id), `CV ${cv.title}`)
+  } catch (e) {
+    void toast((e as Error).message, 'danger')
+  }
 }
 
 const lastSyncLabel = computed(() =>
@@ -135,10 +138,10 @@ const lastSyncLabel = computed(() =>
 )
 
 async function logout(): Promise<void> {
-  if (sync.pendingCount > 0) {
+  if (sync.unsentCount > 0) {
     const alert = await alertController.create({
-      header: 'Actions non envoyées',
-      message: `${sync.pendingCount} action(s) n'ont pas encore été envoyées et seront perdues si vous vous déconnectez.`,
+      header: 'Envois en attente',
+      message: `${sync.unsentCount} action(s) ou photo(s) n'ont pas encore été envoyées et seront perdues si vous vous déconnectez.`,
       buttons: [
         { text: 'Annuler', role: 'cancel' },
         { text: 'Se déconnecter quand même', role: 'destructive' },
@@ -166,7 +169,7 @@ async function logout(): Promise<void> {
       <IonList v-if="auth.user && !editing" inset>
         <IonItem>
           <IonAvatar slot="start" @click="avatarInput?.click()">
-            <img v-if="avatar" :src="avatar" alt="" />
+            <img v-if="avatar" :src="avatar" alt="" loading="lazy" />
             <div v-else class="initials">{{ auth.user.firstname.charAt(0) }}{{ auth.user.lastname.charAt(0) }}</div>
           </IonAvatar>
           <input ref="avatarInput" type="file" accept="image/*" hidden @change="onAvatar" />
@@ -308,20 +311,16 @@ async function logout(): Promise<void> {
             {{ sync.online ? 'Connecté' : 'Hors ligne' }}
           </IonNote>
         </IonItem>
-        <IonItem>
-          <IonLabel>Actions en attente</IonLabel>
-          <IonNote slot="end">{{ sync.pendingCount }}</IonNote>
+        <IonItem :router-link="{ name: 'sync' }" detail>
+          <IonLabel>
+            <h3>Envois en attente</h3>
+            <p v-if="sync.problemCount"><IonNote color="danger">{{ sync.problemCount }} à vérifier</IonNote></p>
+          </IonLabel>
+          <IonNote slot="end">{{ sync.unsentCount }}</IonNote>
         </IonItem>
         <IonItem>
           <IonLabel>Dernier envoi</IonLabel>
           <IonNote slot="end">{{ lastSyncLabel }}</IonNote>
-        </IonItem>
-        <IonItem v-for="item in sync.failedItems" :key="item.id">
-          <IonLabel color="danger">
-            <h3>{{ item.label }}</h3>
-            <p>{{ item.lastError }}</p>
-          </IonLabel>
-          <IonButton slot="end" fill="clear" color="danger" @click="sync.discard(item.id)">Supprimer</IonButton>
         </IonItem>
       </IonList>
 

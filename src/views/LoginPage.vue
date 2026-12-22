@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import {
   IonButton,
   IonContent,
@@ -26,6 +26,27 @@ const ionRouter = useIonRouter()
 const form = reactive({ email: '', password: '' })
 const loading = ref(false)
 const error = ref<string | null>(null)
+/** Actions et photos gardées sur ce téléphone après une session expirée. */
+const unsent = ref(0)
+
+onMounted(async () => {
+  if (!auth.locked) return
+  form.email = auth.locked.email
+  unsent.value = await auth.unsent()
+})
+
+async function confirmReplace(previous: string, count: number): Promise<boolean> {
+  const alert = await alertController.create({
+    header: 'Données non envoyées',
+    message: `${count} action(s) ou photo(s) de ${previous} attendent sur ce téléphone. Elles seront perdues si vous continuez avec un autre compte.`,
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      { text: 'Continuer et les effacer', role: 'destructive' },
+    ],
+  })
+  await alert.present()
+  return (await alert.onDidDismiss()).role === 'destructive'
+}
 
 /** Mot de passe oublié : le lien reçu par e-mail ouvre la page web, valable aussi pour les techniciens. */
 async function forgot(): Promise<void> {
@@ -52,10 +73,11 @@ async function submit(): Promise<void> {
   error.value = null
   loading.value = true
   try {
-    await auth.login(form)
+    await auth.login(form, confirmReplace)
+    void sync.flush()
     ionRouter.replace({ name: 'home' })
   } catch (e) {
-    error.value = e instanceof ApiError ? (e.fieldError('email') ?? e.message) : 'Connexion impossible. Réessayez.'
+    error.value = e instanceof ApiError ? (e.fieldError('email') ?? e.message) : e instanceof Error && e.message.startsWith('Connexion annulée') ? e.message : 'Connexion impossible. Réessayez.'
   } finally {
     loading.value = false
   }
@@ -74,6 +96,9 @@ async function submit(): Promise<void> {
         <h1>Connexion à Dash4</h1>
         <p class="muted">L'ERP opérationnel de TYTO Services.</p>
 
+        <IonNote v-if="auth.locked" role="status">
+          Votre session a expiré. Reconnectez-vous avec le compte de {{ auth.locked.name }}<template v-if="unsent"> : {{ unsent }} envoi{{ unsent > 1 ? 's' : '' }} en attente sur ce téléphone partiront ensuite</template>.
+        </IonNote>
         <IonNote v-if="!sync.online" color="warning">
           Pas de réseau : la première connexion demande une connexion internet.
         </IonNote>

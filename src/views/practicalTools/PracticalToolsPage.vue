@@ -19,7 +19,7 @@ const tools = PRACTICAL_TOOLS.map((t) => ({ ...t, id: t.slug }))
       <CardList :items="tools" :to="(t) => ({ name: 'practical-tool', params: { slug: t.slug } })">
         <template #card="{ item }">
           <div class="card-head">
-            <span class="tool-icon"><IonIcon :icon="icons[item.slug] ?? languageOutline" /></span>
+            <span class="tool-icon"><IonIcon :icon="icons[item.slug] ?? languageOutline" aria-hidden="true" /></span>
             <div><span class="card-title">{{ item.name }}</span></div>
           </div>
           <div class="card-text">{{ item.description }}</div>

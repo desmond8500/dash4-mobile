@@ -68,7 +68,7 @@ function hrefFor(name: string): string {
 function badgeFor(name: string): { count: number; color: string } | null {
   const count =
     name === 'messages' ? messaging.unread
-    : name === 'profile' ? sync.pendingCount
+    : name === 'profile' ? sync.unsentCount
     : name === 'client-requests' ? requests.openCount
     : name === 'home' ? notifications.unread.length
     : name === 'tech-space' ? techSpace.unread + techSpace.toDecide.length
@@ -100,7 +100,7 @@ function go(name: string): void {
           <IonBadge v-if="badgeFor(tab.name)" :color="badgeFor(tab.name)!.color">{{ badgeFor(tab.name)!.count }}</IonBadge>
         </IonTabButton>
         <!-- Bouton doré TYTO au centre : les créations rapides du compte -->
-        <button v-if="creations.length" type="button" class="create-button" aria-label="Créer" @click="createOpen = true">
+        <button v-if="creations.length" type="button" class="create-button" role="tab" aria-selected="false" aria-label="Créer" @click="createOpen = true">
           <span class="create-circle"><IonIcon :icon="add" aria-hidden="true" /></span>
         </button>
         <IonTabButton v-for="tab in barEnd" :key="tab.name" :tab="tab.name" :href="hrefFor(tab.name)">
@@ -108,7 +108,7 @@ function go(name: string): void {
           <IonLabel>{{ tab.label }}</IonLabel>
           <IonBadge v-if="badgeFor(tab.name)" :color="badgeFor(tab.name)!.color">{{ badgeFor(tab.name)!.count }}</IonBadge>
         </IonTabButton>
-        <button v-if="split.more.length" type="button" class="more-button" :class="{ active: moreActive || moreOpen }" aria-label="Plus de rubriques" @click="moreOpen = true">
+        <button v-if="split.more.length" type="button" class="more-button" :class="{ active: moreActive || moreOpen }" role="tab" :aria-selected="moreActive" aria-label="Plus de rubriques" @click="moreOpen = true">
           <span class="more-icon">
             <IonIcon :icon="appsOutline" aria-hidden="true" />
             <IonBadge v-if="moreBadge" color="primary" class="more-badge">{{ moreBadge }}</IonBadge>
@@ -188,8 +188,8 @@ function go(name: string): void {
   min-width: 0;
   border: none;
   background: transparent;
-  color: var(--ion-tab-bar-color, var(--ion-color-step-600, #666));
-  font-size: 10px;
+  color: var(--ion-text-color-step-600);
+  font-size: 12px;
   font-family: inherit;
   padding: 0;
 }
@@ -208,7 +208,7 @@ function go(name: string): void {
   position: absolute;
   top: -4px;
   right: -12px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .more-title {
   font-size: 1rem;

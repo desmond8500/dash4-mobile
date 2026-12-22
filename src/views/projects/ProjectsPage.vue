@@ -4,11 +4,10 @@ import CardList from '@/components/CardList.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { computed, onMounted, ref } from 'vue'
 import {
+  IonButton,
   IonBadge,
   IonButtons,
   IonContent,
-  IonFab,
-  IonFabButton,
   IonHeader,
   IonListHeader,
   IonIcon,
@@ -31,6 +30,8 @@ import { matchesSearch } from '@/offline/collection'
 import ClientLogo from '@/components/ClientLogo.vue'
 import { nestProjects, projectStatusColor, withPendingParent } from '@/utils/projects'
 import { useSyncStore } from '@/stores/sync'
+import { useProgressive } from '@/composables/useProgressive'
+import LoadMore from '@/components/LoadMore.vue'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const viewMode = useViewMode('projects')
@@ -64,6 +65,9 @@ onMounted(async () => {
 async function refreshPage(): Promise<void> {
   await store.refresh()
 }
+
+// Longue liste : la suite s'affiche au défilement
+const { visible, hasMore, more } = useProgressive(tops, () => [search.value, segment.value])
 </script>
 
 <template>
@@ -71,7 +75,7 @@ async function refreshPage(): Promise<void> {
     <IonHeader>
       <IonToolbar>
         <IonTitle>Projets</IonTitle>
-        <IonButtons slot="end"><ViewModeButton v-model="viewMode" /></IonButtons>
+        <IonButtons slot="end"><ViewModeButton v-model="viewMode" /><IonButton v-if="auth.can('projects.create')" :router-link="{ name: 'project-new' }" aria-label="Nouveau projet"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton></IonButtons>
       </IonToolbar>
       <IonToolbar>
         <IonSegment v-model="segment">
@@ -99,7 +103,7 @@ async function refreshPage(): Promise<void> {
         </IonItem>
       </IonList>
 
-      <CardList v-if="viewMode === 'cards'" :items="tops" :to="(p) => ({ name: 'project', params: { id: p.id } })">
+      <CardList v-if="viewMode === 'cards'" :items="visible" :to="(p) => ({ name: 'project', params: { id: p.id } })">
         <template #card="{ item }">
           <div class="card-head">
             <ClientLogo :name="item.name" :url="item.logo_url" :size="44" />
@@ -112,8 +116,8 @@ async function refreshPage(): Promise<void> {
             </div>
           </div>
           <div class="card-meta">
-            <span><IonIcon :icon="personOutline" /> {{ item.manager?.full_name ?? 'Pas de chef de projet' }}</span>
-            <span v-if="item.start_date || item.end_date"><IonIcon :icon="calendarOutline" /> {{ [item.start_date, item.end_date].filter(Boolean).map((d) => new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR')).join(' → ') }}</span>
+            <span><IonIcon :icon="personOutline" aria-hidden="true" /> {{ item.manager?.full_name ?? 'Pas de chef de projet' }}</span>
+            <span v-if="item.start_date || item.end_date"><IonIcon :icon="calendarOutline" aria-hidden="true" /> {{ [item.start_date, item.end_date].filter(Boolean).map((d) => new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR')).join(' → ') }}</span>
           </div>
           <div class="card-foot"><IonBadge :color="projectStatusColor(item.status.value)">{{ item.status.label }}</IonBadge></div>
           <ul v-if="childrenOf.get(item.id)?.length" class="children">
@@ -127,7 +131,7 @@ async function refreshPage(): Promise<void> {
         </template>
       </CardList>
       <IonList v-else>
-        <template v-for="p in tops" :key="p.id">
+        <template v-for="p in visible" :key="p.id">
           <IonItem :router-link="{ name: 'project', params: { id: p.id } }" detail>
             <ClientLogo slot="start" :name="p.name" :url="p.logo_url" :size="40" />
             <IonLabel>
@@ -151,6 +155,7 @@ async function refreshPage(): Promise<void> {
           </IonItem>
         </template>
       </IonList>
+      <LoadMore :has-more="hasMore" @more="more" />
 
       <div v-if="!list.length" class="ion-padding ion-text-center">
         <IonText color="medium"><p>{{ search ? 'Aucun projet ne correspond.' : 'Aucun projet.' }}</p></IonText>
@@ -161,11 +166,6 @@ async function refreshPage(): Promise<void> {
         <IonText v-if="store.error" color="danger"><p>{{ store.error }}</p></IonText>
       </div>
 
-      <IonFab v-if="auth.can('projects.create')" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton :router-link="{ name: 'project-new' }" aria-label="Nouveau projet">
-          <IonIcon :icon="add" />
-        </IonFabButton>
-      </IonFab>
     </IonContent>
   </IonPage>
 </template>

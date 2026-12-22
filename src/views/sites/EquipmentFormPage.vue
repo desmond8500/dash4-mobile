@@ -230,7 +230,7 @@ async function remove(): Promise<void> {
           <IonItem>
             <IonInput v-model="form.serialNumber" label="N° de série" label-placement="stacked" autocapitalize="characters" />
             <IonButton v-if="canScan" slot="end" fill="clear" aria-label="Scanner le n° de série" title="Scanner le n° de série" @click="scanOpen = true">
-              <IonIcon slot="icon-only" :icon="scanOutline" />
+              <IonIcon slot="icon-only" :icon="scanOutline" aria-hidden="true" />
             </IonButton>
           </IonItem>
           <IonItem><IonInput v-model="form.quantity" type="number" inputmode="numeric" min="1" label="Quantité" label-placement="stacked" /></IonItem>
@@ -272,10 +272,10 @@ async function remove(): Promise<void> {
               <IonInput v-model="c.label" placeholder="Libellé" aria-label="Libellé" />
               <IonInput v-model="c.value" placeholder="Valeur" aria-label="Valeur" class="mono" />
             </div>
-            <IonButton slot="end" fill="clear" color="medium" aria-label="Retirer" @click="form.characteristics.splice(i, 1)"><IonIcon slot="icon-only" :icon="closeCircleOutline" /></IonButton>
+            <IonButton slot="end" fill="clear" color="medium" aria-label="Retirer" @click="form.characteristics.splice(i, 1)"><IonIcon slot="icon-only" :icon="closeCircleOutline" aria-hidden="true" /></IonButton>
           </IonItem>
           <div class="ion-padding-horizontal ion-padding-bottom chips">
-            <IonButton size="small" fill="outline" @click="addCharacteristic()"><IonIcon slot="start" :icon="addOutline" />Ajouter</IonButton>
+            <IonButton size="small" fill="outline" @click="addCharacteristic()"><IonIcon slot="start" :icon="addOutline" aria-hidden="true" />Ajouter</IonButton>
             <IonButton v-for="s in missingSuggestions" :key="s" size="small" fill="clear" @click="addCharacteristic(s)">{{ s }}</IonButton>
           </div>
         </IonList>

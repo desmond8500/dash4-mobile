@@ -136,7 +136,7 @@ async function save(): Promise<void> {
         <div v-if="offline" class="ion-padding-horizontal ion-padding-top"><IonNote>Hors ligne : dernière version connue.</IonNote></div>
 
         <div class="hero">
-          <img v-if="article.image_url" :src="article.image_url" :style="imagePaddingStyle(imagePadding)" alt="" />
+          <img v-if="article.image_url" :src="article.image_url" :style="imagePaddingStyle(imagePadding)" alt="" loading="lazy" />
           <div>
             <div class="quantity"><strong>{{ formatQty(current) }}</strong> {{ article.unit ?? '' }}</div>
             <IonBadge :color="badge.color">{{ badge.label }}</IonBadge>

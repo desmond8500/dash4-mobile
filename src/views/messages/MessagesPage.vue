@@ -6,8 +6,6 @@ import {
   IonButton,
   IonButtons,
   IonContent,
-  IonFab,
-  IonFabButton,
   IonHeader,
   IonIcon,
   IonInput,
@@ -85,7 +83,7 @@ async function create(): Promise<void> {
     <IonHeader>
       <IonToolbar>
         <IonTitle>Messages</IonTitle>
-      </IonToolbar>
+      <IonButtons slot="end"><IonButton aria-label="Nouvelle conversation" @click="newOpen = true"><IonIcon slot="icon-only" :icon="createOutline" aria-hidden="true" /></IonButton></IonButtons></IonToolbar>
       <IonToolbar>
         <IonSearchbar v-model="search" placeholder="Rechercher" />
       </IonToolbar>
@@ -94,7 +92,7 @@ async function create(): Promise<void> {
       <PullToRefresh :refresh="refreshPage" />
       <IonList>
         <IonItem v-for="p in waiting" :key="p.id" button @click="router.push({ name: 'conversation', params: { conversationKey: p.id } })">
-          <IonIcon slot="start" :icon="cloudUploadOutline" color="warning" />
+          <IonIcon slot="start" :icon="cloudUploadOutline" color="warning" aria-hidden="true" />
           <IonLabel>
             <h2>{{ p.label }}</h2>
             <p>En attente d'envoi</p>
@@ -102,9 +100,9 @@ async function create(): Promise<void> {
         </IonItem>
         <IonItem v-for="c in list" :key="c.id" button @click="router.push({ name: 'conversation', params: { conversationKey: String(c.id) } })">
           <IonAvatar slot="start">
-            <img v-if="c.type === 'direct' && other(c)?.avatar_url" :src="other(c)!.avatar_url!" alt="" />
+            <img v-if="c.type === 'direct' && other(c)?.avatar_url" :src="other(c)!.avatar_url!" alt="" loading="lazy" />
             <div v-else class="initials">
-              <IonIcon v-if="c.type === 'group'" :icon="peopleOutline" />
+              <IonIcon v-if="c.type === 'group'" :icon="peopleOutline" aria-hidden="true" />
               <template v-else>{{ initials(c.title) }}</template>
             </div>
           </IonAvatar>
@@ -120,9 +118,6 @@ async function create(): Promise<void> {
       </IonList>
       <p v-if="!list.length && !waiting.length" class="ion-padding ion-text-center empty">Aucune conversation.</p>
 
-      <IonFab slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton aria-label="Nouvelle conversation" @click="newOpen = true"><IonIcon :icon="createOutline" /></IonFabButton>
-      </IonFab>
 
       <IonModal :is-open="newOpen" @did-dismiss="newOpen = false">
         <IonHeader>

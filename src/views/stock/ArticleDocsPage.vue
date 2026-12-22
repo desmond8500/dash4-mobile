@@ -127,7 +127,7 @@ async function openDocument(doc: Document): Promise<void> {
 
       <IonList v-else-if="tab === 'documents'" inset>
         <IonItem v-for="doc in documents" :key="doc.id" button :disabled="opening === doc.id" @click="openDocument(doc)">
-          <IonIcon slot="start" :icon="documentOutline" color="primary" />
+          <IonIcon slot="start" :icon="documentOutline" color="primary" aria-hidden="true" />
           <IonLabel class="ion-text-wrap">{{ doc.name }}</IonLabel>
           <IonSpinner v-if="opening === doc.id" slot="end" name="crescent" />
         </IonItem>
@@ -136,7 +136,7 @@ async function openDocument(doc: Document): Promise<void> {
 
       <IonList v-else-if="tab === 'links'" inset>
         <IonItem v-for="link in links" :key="link.id" :href="link.url" target="_blank" rel="noopener noreferrer" detail>
-          <IonIcon slot="start" :icon="linkOutline" color="primary" />
+          <IonIcon slot="start" :icon="linkOutline" color="primary" aria-hidden="true" />
           <IonLabel class="ion-text-wrap">
             <h3>{{ link.label || link.url }}</h3>
             <p v-if="link.label">{{ link.url }}</p>

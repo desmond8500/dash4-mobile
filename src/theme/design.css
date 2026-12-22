@@ -99,9 +99,9 @@ ion-tab-bar {
   overflow: visible;
 }
 ion-tab-button {
-  --color: var(--ion-color-step-600, #6b7280);
+  --color: var(--ion-text-color-step-600);
   --color-selected: var(--ion-color-primary);
-  font-size: 11px;
+  font-size: 12px;
 }
 ion-tab-button ion-icon {
   font-size: 23px;
@@ -114,7 +114,7 @@ ion-tab-button ion-icon {
   padding: 0.05rem 0.55rem;
   border: 1px solid currentColor;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.5;
   white-space: nowrap;
@@ -124,7 +124,7 @@ ion-tab-button ion-icon {
   color: var(--ion-color-danger);
 }
 .pill-warning {
-  color: var(--ion-color-warning-shade);
+  color: var(--tyto-warning-text);
 }
 .pill-success {
   color: var(--ion-color-success);

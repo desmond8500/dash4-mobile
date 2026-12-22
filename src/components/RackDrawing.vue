@@ -74,7 +74,7 @@ const selected = ref<RackItem | null>(null)
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 9px;
+  font-size: 12px;
   color: #9ca3af;
   border-bottom: 1px solid #1f2937;
   box-sizing: border-box;
@@ -95,7 +95,7 @@ const selected = ref<RackItem | null>(null)
   border-radius: 3px;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 35%);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-align: left;
   padding: 0 6px;

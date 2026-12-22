@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { ApiError, type Comment, type CommentableType, type Mentionable } from '@dash4/shared'
+import { ApiError, type BulkCommentType, type Comment, type CommentableType, type Mentionable, type MessagingUser } from '@dash4/shared'
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { mergeChanges, plain } from '@/offline/collection'
 import { useSyncStore } from './sync'
+import { useUploadsStore } from './uploads'
 
 const PHOTOS_KEY = 'comments.photos'
 const threadKey = (type: CommentableType, id: number) => `comments.${type}.${id}`
@@ -22,6 +23,7 @@ interface Thread {
  */
 export const useCommentsStore = defineStore('comments', () => {
   const sync = useSyncStore()
+  const uploads = useUploadsStore()
   const threads = ref<Record<string, Thread>>({})
   /** uuid du commentaire → fiche et nombre de photos en attente. */
   const pendingPhotos = ref<Record<string, { type: CommentableType; id: number; count: number }>>({})
@@ -61,15 +63,33 @@ export const useCommentsStore = defineStore('comments', () => {
     }
   }
 
+  /**
+   * Copie hors ligne des commentaires de toutes les fiches d'un type, en quelques appels.
+   * Sans liste propre à la fiche, l'équipe sert pour proposer les mentions (le serveur ignore qui ne voit pas la fiche).
+   */
+  async function refreshAll(type: BulkCommentType, ids: number[]): Promise<void> {
+    const byRecord = new Map<number, Comment[]>()
+    for (const { record_id, ...comment } of await api.comments.all(type)) byRecord.set(record_id, [...(byRecord.get(record_id) ?? []), comment])
+    const team = ((await kv.get<MessagingUser[]>('messaging.users')) ?? []).map((u) => ({ id: u.id, full_name: u.full_name, job_title: u.job_title }) as Mentionable)
+    for (const id of new Set([...ids, ...byRecord.keys()])) {
+      const known = threads.value[threadKey(type, id)] ?? (await kv.get<Thread>(threadKey(type, id)))
+      const comments = byRecord.get(id) ?? []
+      if (!comments.length && known && !known.items.length) continue
+      // Reprise de la synchro depuis le dernier changement connu du serveur (pas l'heure du téléphone)
+      const last = comments.reduce<string | null>((at, c) => ((c.updated_at ?? '') > (at ?? '') ? (c.updated_at ?? at) : at), null)
+      await save(type, id, { items: comments, syncedAt: last, people: known?.people.length ? known.people : team })
+    }
+  }
+
   async function uploadPhotos(): Promise<void> {
     for (const [uuid, p] of Object.entries({ ...pendingPhotos.value })) {
       const comment = thread(p.type, p.id).items.find((c) => c.client_uuid === uuid)
       if (!comment) continue
+      let complete = true
       for (let i = 0; i < p.count; i++) {
-        const blob = await kv.get<Blob>(photoKey(uuid, i))
-        if (blob) await api.documents.upload('comments', comment.id, blob, `photo-${i + 1}.jpg`)
-        await kv.delete(photoKey(uuid, i))
+        if (!(await uploads.attempt(photoKey(uuid, i), 'Photo de commentaire', (blob) => api.documents.upload('comments', comment.id, blob, `photo-${i + 1}.jpg`)))) complete = false
       }
+      if (!complete) continue
       const rest = { ...pendingPhotos.value }
       delete rest[uuid]
       pendingPhotos.value = rest
@@ -91,7 +111,7 @@ export const useCommentsStore = defineStore('comments', () => {
       payload: { body, mentions },
     })
     if (photos.length) {
-      await Promise.all(photos.map((p, i) => kv.set(photoKey(item.id, i), p)))
+      await Promise.all(photos.map((p, i) => uploads.keep(photoKey(item.id, i), p, `Photo de commentaire : ${body.slice(0, 40)}`)))
       pendingPhotos.value = { ...pendingPhotos.value, [item.id]: { type, id, count: photos.length } }
       await kv.set(PHOTOS_KEY, plain(pendingPhotos.value))
     }
@@ -123,8 +143,9 @@ export const useCommentsStore = defineStore('comments', () => {
     photosLoaded = false
   }
 
+  uploads.onRetry(() => void loadPhotos().then(uploadPhotos).catch(() => undefined))
   sync.onFlushed(() => void uploadPhotos().catch(() => undefined))
   onWipe(reset)
 
-  return { threads, thread, load, refresh, add, remove, edit, pendingFor, photosWaiting, reset }
+  return { threads, thread, load, refresh, refreshAll, add, remove, edit, pendingFor, photosWaiting, reset }
 })

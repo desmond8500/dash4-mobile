@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { Network } from '@capacitor/network'
-import { ApiError, type CommentableType, type ContactableType, type Document, type Link, type Note, type RecordPracticalTool, type Site, type SiteProject } from '@dash4/shared'
+import { ApiError, type BulkCommentType, type ContactableType, type Document, type Link, type Note, type RecordContact, type RecordPracticalTool, type Site, type SiteProject } from '@dash4/shared'
 import { api } from '@/services/api'
 import { kv, onWipe } from '@/offline/db'
 import { cachedFetch, isNetworkError } from '@/offline/cache'
@@ -180,10 +180,32 @@ export const usePreloadStore = defineStore('preload', () => {
         } })
       }
     }
+    /**
+     * Lecture groupée : un appel (par page de 500) pour toutes les fiches d'un type, au plus une fois par jour.
+     * Vrai si elle suffit ; faux avec une API plus ancienne, qui ne connaît pas l'adresse (404 ou 405).
+     */
+    const grouped = async (key: string, run: () => Promise<unknown>): Promise<boolean> => {
+      if (!staleItems(seen, `all-${key}`, [{ id: 0 }], maxAge).length) return true
+      try {
+        await run()
+        mark(`all-${key}.0`, seenAt())
+        return true
+      } catch (e) {
+        if (e instanceof ApiError && [404, 405].includes(e.status)) return false
+        // Réseau, serveur ou droits : on réessaiera au prochain passage, sans repasser fiche par fiche
+        return true
+      }
+    }
     const comments = useCommentsStore()
-    const commentsOf = <T extends { id: number }>(type: CommentableType, label: string, items: T[]) =>
+    const commentsOf = async <T extends { id: number }>(type: BulkCommentType, label: string, items: T[]) =>
+      (await grouped(`comments-${type}`, () => comments.refreshAll(type, items.map((i) => i.id)))) ||
       eachStale(`comments-${type}`, `Commentaires — ${label}`, items, (item) => comments.refresh(type, item.id), 2)
-    const contactsOf = <T extends { id: number }>(type: ContactableType, items: T[]) =>
+    const contactsOf = async <T extends { id: number }>(type: ContactableType, items: T[]) =>
+      (await grouped(`contacts-${type}`, async () => {
+        const byRecord = new Map<number, RecordContact[]>(items.map((i) => [i.id, []]))
+        for (const { record_id, ...contact } of await api.recordContacts.all(type)) byRecord.set(record_id, [...(byRecord.get(record_id) ?? []), contact])
+        for (const [id, contacts] of byRecord) await kv.set(`recordContacts.${type}.${id}`, plain(contacts))
+      })) ||
       eachStale(`contacts-${type}`, 'Contacts liés', items, async (item) => {
         await kv.set(`recordContacts.${type}.${item.id}`, plain(await api.recordContacts.list(type, item.id)))
       })
@@ -203,30 +225,30 @@ export const usePreloadStore = defineStore('preload', () => {
       // Tous les achats, anciens compris
       each('purchase', 'Achats', purchases.items, (p) => purchases.detail(p.id))
       each('purchase-docs', 'Documents des achats', purchases.items, (p) => cachedFetch(`documents.purchases.${p.id}`, () => api.documents.list('purchases', p.id)))
-      commentsOf('purchases', 'achats', purchases.items)
+      await commentsOf('purchases', 'achats', purchases.items)
     }
-    if (quotes.allowed()) contactsOf('quotes', quotes.items)
+    if (quotes.allowed()) await contactsOf('quotes', quotes.items)
     const stock = useStockStore()
     if (stock.allowed()) each('article', 'Articles', stock.items, (a) => stock.detail(a.id))
     const projects = useProjectsStore()
     if (projects.allowed()) {
       each('project-docs', 'Documents des projets', projects.items, (p) => cachedFetch(`documents.projects.${p.id}`, () => api.documents.list('projects', p.id)))
-      contactsOf('projects', projects.items)
-      commentsOf('projects', 'projets', projects.items)
+      await contactsOf('projects', projects.items)
+      await commentsOf('projects', 'projets', projects.items)
     }
     const journals = useJournalsStore()
     if (journals.allowed()) {
       each('journal-docs', 'Documents des rapports', journals.items, (j) => cachedFetch(`documents.journals.${j.id}`, () => api.documents.list('journals', j.id)))
-      commentsOf('journals', 'rapports', journals.items)
+      await commentsOf('journals', 'rapports', journals.items)
     }
     const tasks = useTasksStore()
     if (tasks.allowed()) {
       // Toutes les tâches, terminées comprises
       each('task-notes', 'Notes des tâches', tasks.items, (t) => cachedFetch(`notes.tasks.${t.id}`, () => api.notes.list('tasks', t.id)))
-      commentsOf('tasks', 'tâches', tasks.items)
+      await commentsOf('tasks', 'tâches', tasks.items)
     }
     const requests = useClientRequestsStore()
-    if (requests.allowed()) commentsOf('client-requests', 'demandes', requests.items)
+    if (requests.allowed()) await commentsOf('client-requests', 'demandes', requests.items)
 
     // Documentation des articles (fiches techniques, liens, notes) : tout le stock pour un gestionnaire,
     // les articles posés sur les chantiers pour un technicien

@@ -37,7 +37,7 @@ jobs:
       - name: ImageMagick (icônes)
         run: command -v magick || command -v convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
 
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npx cap add android
       - run: npx cap sync android

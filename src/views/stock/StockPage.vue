@@ -30,6 +30,8 @@ import { useStockStore } from '@/stores/stock'
 import { useToolsStore } from '@/stores/tools'
 import BarcodeScanner from '@/components/BarcodeScanner.vue'
 import { formatQty, inLocation, locationsOf, scannerSupported, stockBadge } from '@/utils/stock'
+import { useProgressive } from '@/composables/useProgressive'
+import LoadMore from '@/components/LoadMore.vue'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 
 /** Stock : recherche et scan sans réseau, stock bas. */
@@ -46,8 +48,7 @@ const locations = computed(() => locationsOf(store.active))
 const list = computed(() =>
   store
     .search(search.value, segment.value === 'low' ? store.low : store.active)
-    .filter((a) => inLocation(a, locationPath.value))
-    .slice(0, 200),
+    .filter((a) => inLocation(a, locationPath.value)),
 )
 
 const syncedLabel = computed(() =>
@@ -81,6 +82,9 @@ async function onCode(code: string): Promise<void> {
   const toast = await toastController.create({ message: `Aucun article avec le code ${code}.`, duration: 3000, color: 'warning' })
   await toast.present()
 }
+
+// Longue liste : la suite s'affiche au défilement
+const { visible, hasMore, more } = useProgressive(list, () => [search.value, segment.value, locationPath.value])
 </script>
 
 <template>
@@ -89,7 +93,7 @@ async function onCode(code: string): Promise<void> {
       <IonToolbar>
         <IonTitle>Stock</IonTitle>
         <IonButtons v-if="canScan" slot="end">
-          <IonButton aria-label="Scanner" @click="scanOpen = true"><IonIcon slot="icon-only" :icon="barcodeOutline" /></IonButton>
+          <IonButton aria-label="Scanner" @click="scanOpen = true"><IonIcon slot="icon-only" :icon="barcodeOutline" aria-hidden="true" /></IonButton>
         </IonButtons>
       </IonToolbar>
       <IonToolbar>
@@ -114,10 +118,10 @@ async function onCode(code: string): Promise<void> {
       <div class="ion-padding-horizontal ion-padding-top"><IonNote>{{ syncedLabel }}</IonNote></div>
 
       <IonList>
-        <IonItem v-for="a in list" :key="a.id" :router-link="{ name: 'stock-article', params: { id: a.id } }" detail>
+        <IonItem v-for="a in visible" :key="a.id" :router-link="{ name: 'stock-article', params: { id: a.id } }" detail>
           <IonThumbnail slot="start">
-            <img v-if="a.image_url" :src="a.image_url" :style="imagePaddingStyle(a.image_padding)" alt="" />
-            <IonIcon v-else :icon="cubeOutline" class="placeholder" />
+            <img v-if="a.image_url" :src="a.image_url" :style="imagePaddingStyle(a.image_padding)" alt="" loading="lazy" />
+            <IonIcon v-else :icon="cubeOutline" class="placeholder" aria-hidden="true" />
           </IonThumbnail>
           <IonLabel class="ion-text-wrap">
             <h3>{{ a.designation }}</h3>
@@ -131,6 +135,7 @@ async function onCode(code: string): Promise<void> {
           </div>
         </IonItem>
       </IonList>
+      <LoadMore :has-more="hasMore" @more="more" />
       <div v-if="!list.length" class="ion-padding ion-text-center">
         <IonText color="medium"><p>{{ store.items.length ? 'Aucun article trouvé.' : 'Aucun article sur le téléphone : tirez pour actualiser avec le réseau.' }}</p></IonText>
       </div>

@@ -4,11 +4,10 @@ import CardList from '@/components/CardList.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { computed, onMounted, ref } from 'vue'
 import {
+  IonButton,
   IonBadge,
   IonButtons,
   IonContent,
-  IonFab,
-  IonFabButton,
   IonHeader,
   IonIcon,
   IonItem,
@@ -28,6 +27,8 @@ import { useAuthStore } from '@/stores/auth'
 import { useClientsStore } from '@/stores/clients'
 import { matchesSearch } from '@/offline/collection'
 import ClientLogo from '@/components/ClientLogo.vue'
+import { useProgressive } from '@/composables/useProgressive'
+import LoadMore from '@/components/LoadMore.vue'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const viewMode = useViewMode('clients')
@@ -60,6 +61,9 @@ onMounted(async () => {
 async function refreshPage(): Promise<void> {
   await store.refresh()
 }
+
+// Longue liste : la suite s'affiche au défilement
+const { visible, hasMore, more } = useProgressive(filtered, () => search.value)
 </script>
 
 <template>
@@ -67,7 +71,7 @@ async function refreshPage(): Promise<void> {
     <IonHeader>
       <IonToolbar>
         <IonTitle>Clients</IonTitle>
-        <IonButtons slot="end"><ViewModeButton v-model="viewMode" /></IonButtons>
+        <IonButtons slot="end"><ViewModeButton v-model="viewMode" /><IonButton v-if="auth.can('clients.create')" :router-link="{ name: 'client-new' }" aria-label="Nouveau client"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton></IonButtons>
       </IonToolbar>
       <IonToolbar>
         <IonSearchbar v-model="search" placeholder="Nom, téléphone, e-mail" :debounce="150" />
@@ -91,7 +95,7 @@ async function refreshPage(): Promise<void> {
         </IonItem>
       </IonList>
 
-      <CardList v-if="viewMode === 'cards'" :items="filtered" :to="(c) => ({ name: 'client', params: { id: c.id } })">
+      <CardList v-if="viewMode === 'cards'" :items="visible" :to="(c) => ({ name: 'client', params: { id: c.id } })">
         <template #card="{ item }">
           <div class="card-head">
             <ClientLogo :name="item.name" :url="item.logo_url" :size="44" />
@@ -101,9 +105,9 @@ async function refreshPage(): Promise<void> {
             </div>
           </div>
           <div class="card-meta">
-            <span v-if="item.address"><IonIcon :icon="locationOutline" /> {{ item.address }}</span>
-            <span v-if="item.phones?.[0]"><IonIcon :icon="callOutline" /> {{ item.phones[0].number }}</span>
-            <span v-if="item.emails?.[0]"><IonIcon :icon="mailOutline" /> {{ item.emails[0].address }}</span>
+            <span v-if="item.address"><IonIcon :icon="locationOutline" aria-hidden="true" /> {{ item.address }}</span>
+            <span v-if="item.phones?.[0]"><IonIcon :icon="callOutline" aria-hidden="true" /> {{ item.phones[0].number }}</span>
+            <span v-if="item.emails?.[0]"><IonIcon :icon="mailOutline" aria-hidden="true" /> {{ item.emails[0].address }}</span>
           </div>
           <div class="card-foot">
             <IonBadge :color="item.status.value === 'active' ? 'success' : 'medium'">{{ item.status.label }}</IonBadge>
@@ -112,7 +116,7 @@ async function refreshPage(): Promise<void> {
       </CardList>
       <IonList v-else>
         <IonItem
-          v-for="client in filtered"
+          v-for="client in visible"
           :key="client.id"
           :router-link="{ name: 'client', params: { id: client.id } }"
           detail
@@ -130,6 +134,7 @@ async function refreshPage(): Promise<void> {
           </IonBadge>
         </IonItem>
       </IonList>
+      <LoadMore :has-more="hasMore" @more="more" />
 
       <div v-if="!filtered.length" class="ion-padding ion-text-center">
         <IonSpinner v-if="store.syncing && !store.clients.length" />
@@ -143,11 +148,6 @@ async function refreshPage(): Promise<void> {
         <IonText v-if="store.error" color="danger"><p>{{ store.error }}</p></IonText>
       </div>
 
-      <IonFab v-if="auth.can('clients.create')" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton :router-link="{ name: 'client-new' }" aria-label="Nouveau client">
-          <IonIcon :icon="add" />
-        </IonFabButton>
-      </IonFab>
     </IonContent>
   </IonPage>
 </template>

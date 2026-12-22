@@ -13,8 +13,6 @@ import {
   IonButton,
   IonButtons,
   IonContent,
-  IonFab,
-  IonFabButton,
   IonHeader,
   IonIcon,
   IonItem,
@@ -482,7 +480,7 @@ onMounted(async () => {
       <IonToolbar>
         <IonButtons slot="start">
           <IonButton v-if="tab !== 'info'" aria-label="Retour au projet" @click="tab = 'info'">
-            <IonIcon slot="icon-only" :icon="arrowBack" />
+            <IonIcon slot="icon-only" :icon="arrowBack" aria-hidden="true" />
           </IonButton>
           <IonBackButton v-else default-href="/projets" text="Projets" />
         </IonButtons>
@@ -493,6 +491,7 @@ onMounted(async () => {
           </template>
           <template v-else>{{ project?.name ?? 'Projet' }}</template>
         </IonTitle>
+        <IonButtons slot="end"><IonButton v-if="project && creations.length" aria-label="Ajouter au projet" @click="onFab"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton></IonButtons>
       </IonToolbar>
     </IonHeader>
 
@@ -505,7 +504,7 @@ onMounted(async () => {
       <template v-else>
         <template v-if="tab === 'info'">
           <div class="cover" :class="{ illus: !photoUrl }">
-            <img :src="photoUrl || siteArt" :alt="photoUrl ? `Photo du projet ${project.name}` : ''" />
+            <img :src="photoUrl || siteArt" :alt="photoUrl ? `Photo du projet ${project.name}` : ''" loading="lazy" />
             <IonBadge v-if="photoPending" color="warning" class="cover-pending">
               <IonIcon :icon="cloudOfflineOutline" aria-hidden="true" /> En attente d'envoi
             </IonBadge>
@@ -564,7 +563,7 @@ onMounted(async () => {
           <div v-if="project.description" class="description-block">
             <div class="description" :class="{ clamped: longDescription && !descriptionOpen }"><MarkdownView :text="project.description" /></div>
             <IonButton v-if="longDescription" size="small" fill="clear" @click="descriptionOpen = !descriptionOpen">
-              <IonIcon slot="end" :icon="descriptionOpen ? chevronUp : chevronDown" />
+              <IonIcon slot="end" :icon="descriptionOpen ? chevronUp : chevronDown" aria-hidden="true" />
               {{ descriptionOpen ? 'Réduire' : 'Voir tout' }}
             </IonButton>
           </div>
@@ -599,7 +598,7 @@ onMounted(async () => {
           <IonItem v-if="project.can_update" lines="none">
             <IonButton size="small" :disabled="locating" @click="capturePosition">
               <IonSpinner v-if="locating" slot="start" name="crescent" />
-              <IonIcon v-else slot="start" :icon="locateOutline" />
+              <IonIcon v-else slot="start" :icon="locateOutline" aria-hidden="true" />
               {{ project.latitude !== null ? 'Remplacer par ma position' : 'Enregistrer ma position' }}
             </IonButton>
             <IonButton v-if="project.latitude !== null" size="small" fill="clear" color="danger" @click="clearPosition">Retirer</IonButton>
@@ -781,9 +780,6 @@ onMounted(async () => {
         </IonList>
         <CommentsSection v-if="tab === 'comments'" type="projects" :id="project.id" />
       </template>
-      <IonFab v-if="project && creations.length" slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton aria-label="Ajouter au projet" @click="onFab"><IonIcon :icon="add" /></IonFabButton>
-      </IonFab>
     </IonContent>
   </IonPage>
 </template>
@@ -964,7 +960,7 @@ onMounted(async () => {
   border-radius: 0.6rem;
   background: var(--ion-color-primary);
   color: var(--ion-color-primary-contrast);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.2rem;
 }
 

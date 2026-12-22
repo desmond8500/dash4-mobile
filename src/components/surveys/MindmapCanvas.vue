@@ -208,9 +208,9 @@ watch(
       </g>
     </svg>
     <div class="zoom">
-      <button type="button" title="Zoom avant" aria-label="Zoom avant" @click="zoom(1.25)"><IonIcon :icon="add" /></button>
-      <button type="button" title="Zoom arrière" aria-label="Zoom arrière" @click="zoom(0.8)"><IonIcon :icon="remove" /></button>
-      <button type="button" title="Toute la carte" aria-label="Toute la carte" @click="fit"><IonIcon :icon="expandOutline" /></button>
+      <button type="button" title="Zoom avant" aria-label="Zoom avant" @click="zoom(1.25)"><IonIcon :icon="add" aria-hidden="true" /></button>
+      <button type="button" title="Zoom arrière" aria-label="Zoom arrière" @click="zoom(0.8)"><IonIcon :icon="remove" aria-hidden="true" /></button>
+      <button type="button" title="Toute la carte" aria-label="Toute la carte" @click="fit"><IonIcon :icon="expandOutline" aria-hidden="true" /></button>
     </div>
   </div>
 </template>

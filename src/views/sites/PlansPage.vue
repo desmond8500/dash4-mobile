@@ -105,7 +105,7 @@ async function keep(list: Plan[]): Promise<void> {
         <IonTitle>Plans</IonTitle>
         <IonButtons slot="end">
           <IonButton v-if="missing.length" :disabled="!!downloading" @click="keep(missing)">
-            <IonIcon slot="start" :icon="cloudDownloadOutline" />Tout garder
+            <IonIcon slot="start" :icon="cloudDownloadOutline" aria-hidden="true" />Tout garder
           </IonButton>
         </IonButtons>
       </IonToolbar>
@@ -124,7 +124,7 @@ async function keep(list: Plan[]): Promise<void> {
       <IonList v-if="shownSites.length" inset>
         <IonListHeader><IonLabel>Mes chantiers</IonLabel></IonListHeader>
         <IonItem v-for="p in shownSites" :key="p.id" :router-link="{ name: 'site', params: { projectId: p.id } }" detail>
-          <IonIcon slot="start" :icon="businessOutline" color="primary" />
+          <IonIcon slot="start" :icon="businessOutline" color="primary" aria-hidden="true" />
           <IonLabel class="ion-text-wrap">
             <h3>{{ p.name }}</h3>
             <p>{{ [p.client, p.address].filter(Boolean).join(' · ') }}</p>
@@ -140,7 +140,7 @@ async function keep(list: Plan[]): Promise<void> {
           <IonButton v-if="g.plans.some((p) => !offline(p))" size="small" fill="clear" :disabled="!!downloading" @click="keep(g.plans.filter((p) => !offline(p)))">Garder</IonButton>
         </IonListHeader>
         <IonItem v-for="p in g.plans" :key="p.id" :router-link="{ name: 'site-plan', params: { projectId: p.project_id, planId: p.id } }" detail>
-          <IonIcon slot="start" :icon="mapOutline" color="medium" />
+          <IonIcon slot="start" :icon="mapOutline" color="medium" aria-hidden="true" />
           <IonLabel class="ion-text-wrap">
             <h3>{{ p.name }}</h3>
             <p>{{ [planPlace(p), p.kind === 'pdf' ? 'PDF' : 'Image', `${p.markers?.length ?? 0} repère${(p.markers?.length ?? 0) > 1 ? 's' : ''}`].filter(Boolean).join(' · ') }}</p>

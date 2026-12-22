@@ -181,7 +181,7 @@ async function receive(): Promise<void> {
         </IonList>
 
         <div v-if="canReceive" class="ion-padding-horizontal">
-          <IonButton expand="block" color="success" @click="openReceive"><IonIcon slot="start" :icon="downloadOutline" />Réceptionner</IonButton>
+          <IonButton expand="block" color="success" @click="openReceive"><IonIcon slot="start" :icon="downloadOutline" aria-hidden="true" />Réceptionner</IonButton>
         </div>
 
         <IonList inset>
@@ -237,7 +237,7 @@ async function receive(): Promise<void> {
           <IonItem v-if="photosWaiting"><IonLabel color="medium">{{ photosWaiting }} photo(s) en attente d'envoi</IonLabel></IonItem>
           <IonItem v-if="canAddPhoto" lines="none">
             <label class="photo-button">
-              <IonIcon :icon="cameraOutline" /> Photographier la facture
+              <IonIcon :icon="cameraOutline" aria-hidden="true" /> Photographier la facture
               <input type="file" accept="image/*" capture="environment" hidden @change="onPhoto" />
             </label>
           </IonItem>

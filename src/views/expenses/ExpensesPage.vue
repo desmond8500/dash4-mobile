@@ -2,10 +2,9 @@
 import { matches } from '@/utils/home'
 import { computed, onMounted, ref } from 'vue'
 import {
+  IonButtons,
   IonBadge,
   IonContent,
-  IonFab,
-  IonFabButton,
   IonHeader,
   IonIcon,
   IonItem,
@@ -116,7 +115,7 @@ const date = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLocale
 <template>
   <IonPage>
     <IonHeader>
-      <IonToolbar><IonTitle>Dépenses</IonTitle></IonToolbar>
+      <IonToolbar><IonTitle>Dépenses</IonTitle><IonButtons slot="end"><IonButton :router-link="{ name: 'expense-new' }" aria-label="Nouvelle dépense"><IonIcon slot="icon-only" :icon="add" aria-hidden="true" /></IonButton></IonButtons></IonToolbar>
       <IonToolbar><IonSearchbar v-model="query" :debounce="150" placeholder="Libellé, catégorie, projet, montant…" aria-label="Rechercher" /></IonToolbar>
       <IonToolbar v-if="store.spaces.length || store.canDecide()">
         <IonSegment v-model="segment" scrollable>
@@ -146,7 +145,7 @@ const date = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLocale
       <IonList v-if="store.pending.length" inset>
         <IonListHeader><IonLabel>En attente d'envoi</IonLabel></IonListHeader>
         <IonItem v-for="p in store.pending" :key="p.id">
-          <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" />
+          <IonIcon slot="start" :icon="cloudOfflineOutline" color="medium" aria-hidden="true" />
           <IonLabel class="ion-text-wrap">
             <h3>{{ p.payload.label }}</h3>
             <p v-if="p.lastError"><IonText color="danger">{{ p.lastError }}</IonText></p>
@@ -161,7 +160,7 @@ const date = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLocale
           <IonListHeader><IonLabel>À valider</IonLabel></IonListHeader>
           <IonItem v-for="e in review.toValidate" :key="e.id" button :detail="false" @click="actions(e)">
             <IonLabel class="ion-text-wrap">
-              <h3>{{ e.label }} <IonIcon v-if="e.document" :icon="attachOutline" color="medium" /></h3>
+              <h3>{{ e.label }} <IonIcon v-if="e.document" :icon="attachOutline" color="medium" aria-hidden="true" /></h3>
               <p>{{ [date(e.spent_at), e.creator?.full_name, e.project?.name ?? (e.quote ? `Devis ${e.quote.number}` : null)].filter(Boolean).join(' · ') }}</p>
               <p v-if="!e.project && !e.quote"><IonText color="warning">Sans projet ni devis</IonText></p>
               <div class="review-actions">
@@ -192,7 +191,7 @@ const date = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLocale
       <IonList v-else inset>
         <IonItem v-for="e in list" :key="e.id" :button="!!e.document || store.canDecide()" :detail="false" @click="actions(e)">
           <IonLabel class="ion-text-wrap">
-            <h3>{{ e.label }} <IonIcon v-if="e.document" :icon="attachOutline" color="medium" /></h3>
+            <h3>{{ e.label }} <IonIcon v-if="e.document" :icon="attachOutline" color="medium" aria-hidden="true" /></h3>
             <p>{{ [date(e.spent_at), e.category?.name, e.space?.name, e.project?.name].filter(Boolean).join(' · ') }}</p>
             <p v-if="e.rejection_reason"><IonText color="danger">Refusée : {{ e.rejection_reason }}</IonText></p>
           </IonLabel>
@@ -206,9 +205,6 @@ const date = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00`).toLocale
         <IonText color="medium"><p>Aucune dépense. Touchez + pour en noter une, même sans réseau.</p></IonText>
       </div>
 
-      <IonFab slot="fixed" vertical="bottom" horizontal="end">
-        <IonFabButton :router-link="{ name: 'expense-new' }" aria-label="Nouvelle dépense"><IonIcon :icon="add" /></IonFabButton>
-      </IonFab>
     </IonContent>
   </IonPage>
 </template>
