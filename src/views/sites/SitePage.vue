@@ -60,32 +60,36 @@ async function refreshPage(): Promise<void> {
 }
 
 /**
- * Synoptique des bâtiments (PDF) : un bâtiment ou tous, avec ou sans les équipements.
+ * Synoptique des bâtiments (PDF) : un bâtiment ou tous, avec ou sans les équipements, anonyme ou non
+ * (sans projet, client, adresse ni nom de bâtiment, pour le montrer à un tiers).
  * Gardé sur le téléphone une fois ouvert (relisible hors ligne).
  */
-async function openSynoptic(): Promise<void> {
+async function openSynoptic(anonymous = false): Promise<void> {
   const s = site.value
   if (!s?.buildings.length) return
   const buildings = s.buildings.length > 1 ? [{ id: null as number | null, name: 'Tous les bâtiments' }, ...s.buildings] : s.buildings
   const pick = await actionSheetController.create({
-    header: 'Synoptique (PDF)',
+    header: anonymous ? 'Synoptique anonyme (PDF)' : 'Synoptique (PDF)',
+    subHeader: anonymous ? 'Sans projet, client, adresse ni nom de bâtiment' : undefined,
     buttons: [
       ...buildings.flatMap((b) => [
-        { text: `${b.name} — avec les équipements`, data: { buildingId: b.id, equipment: true } },
-        { text: `${b.name} — sans les équipements`, data: { buildingId: b.id, equipment: false } },
+        { text: `${b.name} — avec les équipements`, data: { buildingId: b.id, equipment: true, anonymous } },
+        { text: `${b.name} — sans les équipements`, data: { buildingId: b.id, equipment: false, anonymous } },
       ]),
+      ...(anonymous ? [] : [{ text: 'Version anonyme…', data: 'anonymous' as const }]),
       { text: 'Annuler', role: 'cancel' },
     ],
   })
   await pick.present()
-  const { data } = await pick.onDidDismiss<{ buildingId: number | null; equipment: boolean }>()
+  const { data } = await pick.onDidDismiss<{ buildingId: number | null; equipment: boolean; anonymous: boolean } | 'anonymous'>()
+  if (data === 'anonymous') return openSynoptic(true)
   if (!data) return
-  const key = `synoptic-${id.value}-${data.buildingId ?? 'all'}-${data.equipment ? 'eq' : 'plain'}`
+  const key = `synoptic-${id.value}-${data.buildingId ?? 'all'}-${data.equipment ? 'eq' : 'plain'}${data.anonymous ? '-anon' : ''}`
   try {
     let blob: Blob | null = null
     if (sync.online) {
       blob = await api.synoptic(id.value, data)
-      await keepFile(key, 'Synoptique', blob).catch(() => false)
+      await keepFile(key, data.anonymous ? 'Synoptique anonyme' : 'Synoptique', blob).catch(() => false)
     } else {
       blob = await keptFile(key)
     }
@@ -217,7 +221,7 @@ async function changeStatus(e: Equipment): Promise<void> {
         <IonButtons slot="start"><IonBackButton default-href="/" text="Retour" /></IonButtons>
         <IonTitle>{{ site?.project.name ?? 'Chantier' }}</IonTitle>
         <IonButtons v-if="site?.buildings.length" slot="end">
-          <IonButton aria-label="Synoptique (PDF)" @click="openSynoptic"><IonIcon slot="icon-only" :icon="gitNetworkOutline" /></IonButton>
+          <IonButton aria-label="Synoptique (PDF)" @click="openSynoptic()"><IonIcon slot="icon-only" :icon="gitNetworkOutline" /></IonButton>
         </IonButtons>
       </IonToolbar>
       <IonToolbar v-if="site?.systems.length">
