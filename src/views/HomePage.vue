@@ -302,6 +302,7 @@ async function refreshPage(): Promise<void> {
           <IonIcon :icon="briefcaseOutline" class="row-icon" aria-hidden="true" />
           <span class="row-main">
             <span class="row-title">{{ p.name }}</span>
+            <span v-if="projects.find(p.id)?.parent" class="row-sub">sous-projet de {{ projects.find(p.id)!.parent!.name }}</span>
             <span class="bar"><span :style="{ width: `${p.progress}%` }" /></span>
           </span>
           <b class="row-pct">{{ p.progress }} %</b>

@@ -210,7 +210,7 @@ onMounted(() => {
           <IonItem v-for="p in clientProjects" :key="p.id" :router-link="{ name: 'project', params: { id: p.id } }" detail>
             <IonLabel>
               <h3>{{ p.name }}</h3>
-              <p>{{ p.status.label }}</p>
+              <p>{{ p.status.label }}<template v-if="p.parent"> · sous-projet de {{ p.parent.name }}</template></p>
             </IonLabel>
           </IonItem>
         </IonList>
