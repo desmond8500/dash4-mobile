@@ -105,12 +105,12 @@ async function refreshPage(): Promise<void> {
             <ClientLogo :name="item.name" :url="item.logo_url" :size="44" />
             <div>
               <span class="card-title"><IonIcon v-if="item.is_favorite" :icon="star" color="warning" aria-label="Favori" /> {{ item.name }}</span>
-              <span class="card-sub">{{ item.client?.name }}</span>
+              <span v-if="item.client" class="card-sub">{{ item.client.name }}</span>
+              <RouterLink v-if="item.parent" :to="{ name: 'project', params: { id: item.parent.id } }" class="parent-chip" @click.stop>
+                <IonIcon :icon="gitNetworkOutline" aria-hidden="true" /> {{ item.parent.name }}
+              </RouterLink>
             </div>
           </div>
-          <RouterLink v-if="item.parent" :to="{ name: 'project', params: { id: item.parent.id } }" class="parent-chip" @click.stop>
-            <IonIcon :icon="gitNetworkOutline" aria-hidden="true" /> {{ item.parent.name }}
-          </RouterLink>
           <div class="card-meta">
             <span><IonIcon :icon="personOutline" /> {{ item.manager?.full_name ?? 'Pas de chef de projet' }}</span>
             <span v-if="item.start_date || item.end_date"><IonIcon :icon="calendarOutline" /> {{ [item.start_date, item.end_date].filter(Boolean).map((d) => new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR')).join(' → ') }}</span>
