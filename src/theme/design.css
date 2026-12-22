@@ -146,3 +146,8 @@ ion-tab-button ion-icon {
   gap: 0.25rem;
   color: var(--ion-color-primary) !important;
 }
+
+/* Au-dessus du nom, sur une carte de projet */
+.card-head .parent-chip {
+  margin: 0 0 0.2rem;
+}

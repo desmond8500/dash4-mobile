@@ -104,11 +104,11 @@ async function refreshPage(): Promise<void> {
           <div class="card-head">
             <ClientLogo :name="item.name" :url="item.logo_url" :size="44" />
             <div>
-              <span class="card-title"><IonIcon v-if="item.is_favorite" :icon="star" color="warning" aria-label="Favori" /> {{ item.name }}</span>
-              <span v-if="item.client" class="card-sub">{{ item.client.name }}</span>
               <RouterLink v-if="item.parent" :to="{ name: 'project', params: { id: item.parent.id } }" class="parent-chip" @click.stop>
                 <IonIcon :icon="gitNetworkOutline" aria-hidden="true" /> {{ item.parent.name }}
               </RouterLink>
+              <span class="card-title"><IonIcon v-if="item.is_favorite" :icon="star" color="warning" aria-label="Favori" /> {{ item.name }}</span>
+              <span v-if="item.client" class="card-sub">{{ item.client.name }}</span>
             </div>
           </div>
           <div class="card-meta">
