@@ -16,7 +16,7 @@ Systèmes installés et leurs équipements, avec caractéristiques et la **photo
 
 - Recherche par équipement, adresse IP, n° de série.
 - **Documents du système** (ceux du chantier et ceux du catalogue), **Synoptique (PDF)** des bâtiments, **Schéma PDF** des baies.
-- **Synoptique anonyme** : dans le choix du synoptique, **Version anonyme…** donne le même PDF sans projet, client, adresse ni nom de bâtiment (« Bâtiment 1, 2… »), pour le montrer à un prospect ou un fournisseur.
+- **Synoptique anonyme** : dans le choix du synoptique, **Version anonyme…** donne le même PDF sans les informations de l'entreprise (logo, nom, coordonnées, mentions légales) ; le projet, le client, les bâtiments et les équipements restent.
 - **Relever l'avancement** du chantier.
 
 ## Ajouter ou modifier un équipement

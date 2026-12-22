@@ -61,7 +61,7 @@ async function refreshPage(): Promise<void> {
 
 /**
  * Synoptique des bâtiments (PDF) : un bâtiment ou tous, avec ou sans les équipements, anonyme ou non
- * (sans projet, client, adresse ni nom de bâtiment, pour le montrer à un tiers).
+ * (sans les informations de l'entreprise : logo, nom, coordonnées, mentions).
  * Gardé sur le téléphone une fois ouvert (relisible hors ligne).
  */
 async function openSynoptic(anonymous = false): Promise<void> {
@@ -70,7 +70,7 @@ async function openSynoptic(anonymous = false): Promise<void> {
   const buildings = s.buildings.length > 1 ? [{ id: null as number | null, name: 'Tous les bâtiments' }, ...s.buildings] : s.buildings
   const pick = await actionSheetController.create({
     header: anonymous ? 'Synoptique anonyme (PDF)' : 'Synoptique (PDF)',
-    subHeader: anonymous ? 'Sans projet, client, adresse ni nom de bâtiment' : undefined,
+    subHeader: anonymous ? "Sans les informations de l'entreprise" : undefined,
     buttons: [
       ...buildings.flatMap((b) => [
         { text: `${b.name} — avec les équipements`, data: { buildingId: b.id, equipment: true, anonymous } },
