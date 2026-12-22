@@ -47,6 +47,18 @@ ion-toolbar:not(:has(ion-buttons[slot='start'])) ion-title {
   padding-inline: 16px 0;
   pointer-events: auto;
 }
+/* Avec un bouton « retour » : titre centré dans la place qui reste entre les boutons, coupé par « … »
+   plutôt que de passer sous « Modifier » ou « Enregistrer » (le centrage absolu d'iOS les chevauchait) */
+ion-toolbar:has(ion-buttons[slot='start']) ion-title.title-default {
+  position: static;
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  transform: none;
+  padding-inline: 8px;
+  text-align: center;
+}
+
 ion-header ion-toolbar:first-of-type {
   --min-height: 60px;
 }

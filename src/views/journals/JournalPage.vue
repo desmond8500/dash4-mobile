@@ -23,7 +23,7 @@ import {
   toastController,
   useIonRouter,
 } from '@ionic/vue'
-import { ellipsisHorizontal, locationOutline, mailOutline } from 'ionicons/icons'
+import { createOutline, ellipsisHorizontal, locationOutline, mailOutline } from 'ionicons/icons'
 import { journalHours } from '@/utils/journals'
 import { useAuthStore } from '@/stores/auth'
 import CommentsSection from '@/components/CommentsSection.vue'
@@ -132,7 +132,7 @@ onMounted(async () => {
         <IonButtons slot="start"><IonBackButton default-href="/rapports" text="Retour" /></IonButtons>
         <IonTitle>{{ journal?.title ?? 'Rapport' }}</IonTitle>
         <IonButtons v-if="journal" slot="end">
-          <IonButton v-if="journal.can.update" :router-link="{ name: 'journal-edit', params: { id: journal.id } }">Modifier</IonButton>
+          <IonButton v-if="journal.can.update" aria-label="Modifier" :router-link="{ name: 'journal-edit', params: { id: journal.id } }"><IonIcon slot="icon-only" :icon="createOutline" /></IonButton>
           <IonButton aria-label="Actions" @click="actions"><IonIcon slot="icon-only" :icon="ellipsisHorizontal" /></IonButton>
         </IonButtons>
       </IonToolbar>
@@ -143,8 +143,10 @@ onMounted(async () => {
       <template v-else>
         <div class="ion-padding">
           <h2 class="title">{{ journal.title }}</h2>
-          <IonBadge color="medium">{{ journal.type.label }}</IonBadge>
-          <IonNote> {{ journal.date ? new Date(`${journal.date}T00:00:00`).toLocaleDateString('fr-FR') : '' }}</IonNote>
+          <div class="meta">
+            <IonBadge color="medium">{{ journal.type.label }}</IonBadge>
+            <IonNote v-if="journal.date">{{ new Date(`${journal.date}T00:00:00`).toLocaleDateString('fr-FR') }}</IonNote>
+          </div>
         </div>
         <IonList inset>
           <IonItem v-if="journal.project"><IonLabel>Projet</IonLabel><IonNote slot="end">{{ journal.project.name }}</IonNote></IonItem>
@@ -193,6 +195,13 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .title {
   margin: 0 0 0.5rem;
 }

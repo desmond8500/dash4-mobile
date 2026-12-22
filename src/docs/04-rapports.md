@@ -2,7 +2,7 @@
 
 Onglet **Rapports**. Le rapport décrit une intervention, avec photos et position, et s'envoie au client.
 
-<!-- mots-clés : journal, rapport, intervention, photo, gps, position, intervenant, envoyer, email, pdf -->
+<!-- mots-clés : journal, rapport, intervention, photo, gps, position, intervenant, envoyer, email, pdf, modifier -->
 
 ## Rédiger un rapport
 
@@ -14,7 +14,7 @@ Onglet **Rapports**. Le rapport décrit une intervention, avec photos et positio
 4. **Intervenants** : membres de l'équipe, contacts du client ou autre personne (sous-traitant, gardien…), avec leur rôle.
 5. **Enregistrer**.
 
-La **position** de l'intervention est relevée automatiquement. Le rapport peut être rédigé sans réseau.
+La **position** de l'intervention est relevée automatiquement. Le rapport peut être rédigé sans réseau. Pour le modifier ensuite : icône **crayon** en haut à droite du rapport.
 
 ## Envoyer au client
 
