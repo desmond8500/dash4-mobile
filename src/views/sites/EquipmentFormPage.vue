@@ -13,6 +13,7 @@ import {
   IonLabel,
   IonList,
   IonListHeader,
+  IonNote,
   IonPage,
   IonSelect,
   IonSelectOption,
@@ -32,7 +33,7 @@ import { serialFromCode } from '@/utils/sites'
 import { useSitesStore } from '@/stores/sites'
 import { useStockStore } from '@/stores/stock'
 import { useSyncStore } from '@/stores/sync'
-import { buildEquipmentPayload, duplicateForm, equipmentToForm, newEquipmentForm, parentOptions, placeOptions, type EquipmentForm } from '@/utils/equipment'
+import { buildEquipmentPayload, buildEquipmentPayloads, duplicateForm, equipmentToForm, newEquipmentForm, parentOptions, placeOptions, type EquipmentForm } from '@/utils/equipment'
 
 /** Ajout ou modification d'un équipement du chantier, même sans réseau (envoyé via la file d'attente). */
 const props = defineProps<{ projectId: string; equipmentId?: string }>()
@@ -107,13 +108,26 @@ const missingSuggestions = computed(() => suggestions.filter((s) => !form.charac
 
 async function save(again = false): Promise<void> {
   if (!site.value) return
-  const { payload, error: message } = buildEquipmentPayload(form, site.value)
-  error.value = message ?? null
-  if (!payload) return
-  const article = stock.items.find((a) => a.id === payload.article_id)
-  await store.saveEquipment(projectId.value, payload, existing.value?.id ?? null, article ? { id: article.id, designation: article.designation, reference: article.reference } : null)
+  const article = (id: number | null) => {
+    const a = stock.items.find((x) => x.id === id)
+    return a ? { id: a.id, designation: a.designation, reference: a.reference } : null
+  }
+  let count = 1
+  if (existing.value) {
+    const { payload, error: message } = buildEquipmentPayload(form, site.value)
+    error.value = message ?? null
+    if (!payload) return
+    await store.saveEquipment(projectId.value, payload, existing.value.id, article(payload.article_id ?? null))
+  } else {
+    // Création : un équipement par emplacement choisi
+    const { payloads, error: message } = buildEquipmentPayloads(form, site.value)
+    error.value = message ?? null
+    if (!payloads) return
+    for (const payload of payloads) await store.saveEquipment(projectId.value, payload, null, article(payload.article_id ?? null))
+    count = payloads.length
+  }
   const toast = await toastController.create({
-    message: sync.online ? 'Équipement enregistré.' : 'Équipement enregistré : envoyé dès le retour du réseau.',
+    message: (count > 1 ? `${count} équipements enregistrés` : 'Équipement enregistré') + (sync.online ? '.' : ' : envoyé dès le retour du réseau.'),
     duration: 1800,
     position: 'top',
   })
@@ -225,11 +239,29 @@ async function remove(): Promise<void> {
               <IonSelectOption v-for="s in EQUIPMENT_STATUSES" :key="s.value" :value="s.value">{{ s.label }}</IonSelectOption>
             </IonSelect>
           </IonItem>
-          <IonItem v-if="places.length">
+          <IonItem v-if="places.length && existing">
             <IonSelect v-model="form.place" label="Emplacement" label-placement="stacked" interface="action-sheet" cancel-text="Annuler">
               <IonSelectOption value="">Non placé</IonSelectOption>
               <IonSelectOption v-for="p in places" :key="p.value" :value="p.value">{{ p.label }}</IonSelectOption>
             </IonSelect>
+          </IonItem>
+          <!-- Création : plusieurs niveaux ou pièces d'un coup, un équipement par emplacement -->
+          <IonItem v-else-if="places.length">
+            <IonSelect
+              v-model="form.places"
+              label="Emplacements"
+              label-placement="stacked"
+              :multiple="true"
+              interface="alert"
+              cancel-text="Annuler"
+              ok-text="Valider"
+              placeholder="Non placé"
+            >
+              <IonSelectOption v-for="p in places" :key="p.value" :value="p.value">{{ p.label }}</IonSelectOption>
+            </IonSelect>
+          </IonItem>
+          <IonItem v-if="!existing && form.places.length > 1" lines="none">
+            <IonNote>{{ form.places.length }} équipements seront créés, un par emplacement, chacun avec la quantité indiquée.</IonNote>
           </IonItem>
         </IonList>
 
@@ -255,7 +287,7 @@ async function remove(): Promise<void> {
         <div v-if="error" class="ion-padding-horizontal"><IonText color="danger"><p>{{ error }}</p></IonText></div>
         <div class="ion-padding actions">
           <IonButton expand="block" type="submit">Enregistrer</IonButton>
-          <IonButton expand="block" fill="outline" @click="save(true)">{{ existing ? 'Enregistrer et dupliquer' : 'Enregistrer et en ajouter un autre' }}</IonButton>
+          <IonButton expand="block" fill="outline" @click="save(true)">{{ existing ? 'Enregistrer et dupliquer' : form.places.length > 1 ? 'Enregistrer et en ajouter d’autres' : 'Enregistrer et en ajouter un autre' }}</IonButton>
           <IonButton v-if="existing && existing.quantity > 1" expand="block" fill="outline" color="secondary" @click="split">Éclater en {{ existing.quantity }} appareils identiques</IonButton>
           <IonButton v-if="existing && site.can.delete" expand="block" fill="clear" color="danger" @click="remove">Supprimer l'équipement</IonButton>
         </div>

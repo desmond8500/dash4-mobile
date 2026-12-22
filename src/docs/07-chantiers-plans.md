@@ -2,7 +2,7 @@
 
 Onglet **Plans** et fiche **Chantier** d'un projet. Tout est lisible sans réseau.
 
-<!-- mots-clés : chantier, plan, équipement, caméra, numéro de série, adresse ip, baie, rack, synoptique, scanner, avancement, système, calque, légende, photo article -->
+<!-- mots-clés : plusieurs emplacements, plusieurs niveaux, plusieurs pièces, locaux, chantier, plan, équipement, caméra, numéro de série, adresse ip, baie, rack, synoptique, scanner, avancement, système, calque, légende, photo article -->
 
 ## Plans
 
@@ -21,6 +21,8 @@ Systèmes installés et leurs équipements, avec caractéristiques et la **photo
 ## Ajouter ou modifier un équipement
 
 **Ajouter un équipement** : système, nom, type, modèle, emplacement, quantité, état, équipement principal (s'il est dans un autre), article du stock lié, caractéristiques libres.
+
+**Plusieurs emplacements d'un coup** : à la création, cochez plusieurs niveaux ou pièces dans **Emplacements** ; un équipement est créé par emplacement, avec la même fiche et la même quantité (sans n° de série, propre à un seul appareil). Même sans réseau.
 
 - **Scanner le n° de série** avec l'appareil photo.
 - **Enregistrer et dupliquer** pour saisir vite des équipements semblables.

@@ -110,6 +110,10 @@ export const useSitesStore = defineStore('sites', () => {
    * Crée ou modifie un équipement : affiché tout de suite, envoyé dès que possible.
    * Un équipement créé hors ligne garde un numéro provisoire (négatif) jusqu'à l'envoi.
    */
+  // Numéros provisoires distincts, même pour plusieurs équipements créés dans la même milliseconde
+  let tempSeq = 0
+  const nextTempId = () => -(Date.now() * 1000 + (tempSeq++ % 1000))
+
   async function saveEquipment(
     projectId: number,
     payload: EquipmentPayload & { installed_system_id: number },
@@ -126,7 +130,7 @@ export const useSitesStore = defineStore('sites', () => {
       await sync.enqueue({ type: 'equipment', label: `Équipement ajouté : ${name}`, method: 'POST', path: `installed-systems/${payload.installed_system_id}/equipment`, payload: { ...payload } })
     }
     touched.add(projectId)
-    await save(projectId, applyEquipment(site, payload, existing, -Date.now(), article))
+    await save(projectId, applyEquipment(site, payload, existing, nextTempId(), article))
   }
 
   async function deleteEquipment(projectId: number, equipmentId: number): Promise<void> {

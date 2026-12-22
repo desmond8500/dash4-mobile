@@ -7,6 +7,8 @@ export interface EquipmentForm {
   articleId: number | null
   /** Emplacement : `level:ID` ou `room:ID` (vide : non placé). */
   place: string
+  /** À la création : plusieurs emplacements d'un coup, un équipement par emplacement. */
+  places: string[]
   name: string
   type: string
   model: string
@@ -23,6 +25,7 @@ export function newEquipmentForm(systemId: number | null): EquipmentForm {
     parentId: null,
     articleId: null,
     place: '',
+    places: [],
     name: '',
     type: '',
     model: '',
@@ -40,6 +43,7 @@ export function equipmentToForm(e: Equipment): EquipmentForm {
     parentId: e.parent_id,
     articleId: e.article_id,
     place: e.room_id ? `room:${e.room_id}` : e.level_id ? `level:${e.level_id}` : '',
+    places: e.room_id ? [`room:${e.room_id}`] : e.level_id ? [`level:${e.level_id}`] : [],
     name: e.name,
     type: e.type ?? '',
     model: e.model ?? '',
@@ -53,7 +57,7 @@ export function equipmentToForm(e: Equipment): EquipmentForm {
 
 /** Copie pour en saisir un autre du même modèle : sans n° de série, ni valeurs propres à l'appareil. */
 export function duplicateForm(form: EquipmentForm): EquipmentForm {
-  return { ...form, serialNumber: '', characteristics: form.characteristics.map((c) => ({ label: c.label, value: '' })) }
+  return { ...form, places: [...form.places], serialNumber: '', characteristics: form.characteristics.map((c) => ({ label: c.label, value: '' })) }
 }
 
 /** Emplacements du chantier : niveaux et pièces, avec le chemin complet. */
@@ -105,6 +109,26 @@ export function buildEquipmentPayload(
       description: text(form.description),
     },
   }
+}
+
+/**
+ * Création sur plusieurs emplacements : un équipement par niveau ou pièce choisi (aucun : un seul,
+ * non placé). Un n° de série n'appartient qu'à un appareil, donc pas avec plusieurs emplacements.
+ */
+export function buildEquipmentPayloads(
+  form: EquipmentForm,
+  site: Pick<Site, 'buildings'>,
+): { payloads?: Array<EquipmentPayload & { installed_system_id: number }>; error?: string } {
+  const known = new Set(placeOptions(site).map((p) => p.value))
+  const places = [...new Set(form.places)].filter((p) => known.has(p))
+  if (places.length > 1 && form.serialNumber.trim()) return { error: 'Un n° de série ne va qu’à un seul appareil : videz-le ou ne choisissez qu’un emplacement.' }
+  const payloads: Array<EquipmentPayload & { installed_system_id: number }> = []
+  for (const place of places.length ? places : ['']) {
+    const { payload, error } = buildEquipmentPayload({ ...form, place }, site)
+    if (!payload) return { error }
+    payloads.push(payload)
+  }
+  return { payloads }
 }
 
 /** Ajoute ou remplace l'équipement dans le chantier gardé sur le téléphone (affiché tout de suite). */

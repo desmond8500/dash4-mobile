@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Equipment, Site } from '@dash4/shared'
-import { applyEquipment, buildEquipmentPayload, duplicateForm, equipmentToForm, newEquipmentForm, parentOptions, placeOptions, removeEquipment } from '../src/utils/equipment'
+import { applyEquipment, buildEquipmentPayload, buildEquipmentPayloads, duplicateForm, equipmentToForm, newEquipmentForm, parentOptions, placeOptions, removeEquipment } from '../src/utils/equipment'
 
 const eq = (id: number, systemId: number, extra: Partial<Equipment> = {}): Equipment =>
   ({
@@ -86,5 +86,17 @@ describe('équipements du chantier sur le téléphone', () => {
     expect(renamed.systems[0]!.equipment!.map((e) => e.name)).toEqual(['NVR 16 voies', 'Disque', 'Équipement 3'])
 
     expect(removeEquipment(site(), 1).systems[0]!.equipment!.map((e) => e.id)).toEqual([3])
+  })
+
+  it('crée un équipement par emplacement choisi', () => {
+    const form = { ...newEquipmentForm(1), name: 'Détecteur', places: ['level:10', 'room:100', 'room:100', 'room:999'] }
+    const { payloads } = buildEquipmentPayloads(form, site())
+    expect(payloads!.map((p) => [p.level_id, p.room_id])).toEqual([[10, null], [10, 100]])
+    expect(payloads!.every((p) => p.name === 'Détecteur' && p.quantity === 1)).toBe(true)
+    // Aucun emplacement : un seul équipement non placé
+    expect(buildEquipmentPayloads({ ...form, places: [] }, site()).payloads!.map((p) => p.room_id)).toEqual([null])
+    // Un n° de série ne va qu'à un appareil
+    expect(buildEquipmentPayloads({ ...form, serialNumber: 'SN1' }, site()).error).toMatch(/série/)
+    expect(buildEquipmentPayloads({ ...form, places: ['room:100'], serialNumber: 'SN1' }, site()).payloads).toHaveLength(1)
   })
 })
