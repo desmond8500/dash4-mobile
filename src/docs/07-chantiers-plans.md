@@ -2,7 +2,7 @@
 
 Onglet **Plans** et fiche **Chantier** d'un projet. Tout est lisible sans réseau.
 
-<!-- mots-clés : plusieurs emplacements, plusieurs niveaux, plusieurs pièces, locaux, chantier, plan, équipement, caméra, numéro de série, adresse ip, baie, rack, synoptique, synoptique anonyme, scanner, avancement, système, calque, légende, photo article -->
+<!-- mots-clés : plusieurs emplacements, plusieurs niveaux, plusieurs pièces, locaux, chantier, plan, équipement, caméra, numéro de série, adresse ip, baie, rack, synoptique, synoptique anonyme, systèmes pdf, fusionné, par niveau, scanner, avancement, système, calque, légende, photo article -->
 
 ## Plans
 
@@ -17,6 +17,7 @@ Systèmes installés et leurs équipements, avec caractéristiques et la **photo
 - Recherche par équipement, adresse IP, n° de série.
 - **Documents du système** (ceux du chantier et ceux du catalogue), **Synoptique (PDF)** des bâtiments, **Schéma PDF** des baies.
 - **Synoptique anonyme** : dans le choix du synoptique, **Version anonyme…** donne le même PDF sans les informations de l'entreprise (logo, nom, coordonnées, mentions légales) ; le projet, le client, les bâtiments et les équipements restent.
+- **Systèmes (PDF)** (icône liste en haut du chantier) : tous les systèmes ou un seul, au choix **Fusionné** (par système, une ligne par article avec la quantité totale), **Détaillé par niveau** (chaque équipement avec sa pièce, son système, son état et son n° de série, puis le total du niveau) ou **les deux**. Sans les équipements retirés, aucun prix. Gardé sur le téléphone une fois ouvert.
 - **Relever l'avancement** du chantier.
 
 ## Ajouter ou modifier un équipement

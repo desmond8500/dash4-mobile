@@ -26,9 +26,9 @@ import {
   toastController,
   IonIcon,
 } from '@ionic/vue'
-import { attachOutline, documentTextOutline, gitNetworkOutline, serverOutline } from 'ionicons/icons'
-import { EQUIPMENT_STATUSES, equipmentTotals, equipmentTree, imagePaddingStyle, placeLabel } from '@dash4/shared'
-import type { Equipment, InstalledSystem } from '@dash4/shared'
+import { attachOutline, documentTextOutline, gitNetworkOutline, listOutline, serverOutline } from 'ionicons/icons'
+import { EQUIPMENT_STATUSES, QUANTITY_PDF_MODES, equipmentTotals, equipmentTree, imagePaddingStyle, placeLabel } from '@dash4/shared'
+import type { Equipment, InstalledSystem, QuantityPdfMode } from '@dash4/shared'
 import { useSitesStore } from '@/stores/sites'
 import { useAuthStore } from '@/stores/auth'
 import { useSyncStore } from '@/stores/sync'
@@ -94,6 +94,47 @@ async function openSynoptic(anonymous = false): Promise<void> {
       blob = await keptFile(key)
     }
     if (!blob) throw new Error("Synoptique pas encore sur le téléphone : ouvrez-le une fois avec le réseau.")
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (e) {
+    const toast = await toastController.create({ message: (e as Error).message, duration: 3000, position: 'top', color: 'warning' })
+    await toast.present()
+  }
+}
+
+/**
+ * Systèmes du chantier (PDF, sans prix ni équipements retirés) : tous ou un seul, fusionnés et/ou
+ * détaillés par niveau. Gardé sur le téléphone une fois ouvert (relisible hors ligne).
+ */
+async function openSystemsPdf(): Promise<void> {
+  const s = site.value
+  if (!s?.systems.length) return
+  const systems = s.systems.length > 1 ? [{ id: null as number | null, name: 'Tous les systèmes' }, ...s.systems] : s.systems
+  const pickSystem = await actionSheetController.create({
+    header: 'Systèmes (PDF)',
+    buttons: [...systems.map((x) => ({ text: x.name, data: { systemId: x.id } })), { text: 'Annuler', role: 'cancel' }],
+  })
+  await pickSystem.present()
+  const chosen = (await pickSystem.onDidDismiss<{ systemId: number | null }>()).data
+  if (!chosen) return
+  const pickMode = await actionSheetController.create({
+    header: 'Présentation',
+    buttons: [...QUANTITY_PDF_MODES.map((m) => ({ text: m.label, data: m.value })), { text: 'Annuler', role: 'cancel' }],
+  })
+  await pickMode.present()
+  const mode = (await pickMode.onDidDismiss<QuantityPdfMode>()).data
+  if (!mode) return
+  const key = `systems-${id.value}-${chosen.systemId ?? 'all'}-${mode}`
+  try {
+    let blob: Blob | null = null
+    if (sync.online) {
+      blob = await api.systemsPdf(id.value, { mode, systemId: chosen.systemId })
+      await keepFile(key, 'Systèmes du chantier', blob).catch(() => false)
+    } else {
+      blob = await keptFile(key)
+    }
+    if (!blob) throw new Error('PDF pas encore sur le téléphone : ouvrez-le une fois avec le réseau.')
     const url = URL.createObjectURL(blob)
     window.open(url, '_blank')
     setTimeout(() => URL.revokeObjectURL(url), 60_000)
@@ -222,6 +263,7 @@ async function changeStatus(e: Equipment): Promise<void> {
         <IonTitle>{{ site?.project.name ?? 'Chantier' }}</IonTitle>
         <IonButtons v-if="site?.buildings.length" slot="end">
           <IonButton aria-label="Synoptique (PDF)" @click="openSynoptic()"><IonIcon slot="icon-only" :icon="gitNetworkOutline" /></IonButton>
+          <IonButton v-if="site?.systems.length" aria-label="Systèmes (PDF)" @click="openSystemsPdf()"><IonIcon slot="icon-only" :icon="listOutline" /></IonButton>
         </IonButtons>
       </IonToolbar>
       <IonToolbar v-if="site?.systems.length">
