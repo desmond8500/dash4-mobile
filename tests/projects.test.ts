@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { visibleTabs } from '../src/tabs'
-import { directionsUrl, fileSize, periodLabel, projectStatusColor, subProjects, withPendingParent } from '../src/utils/projects'
+import { directionsUrl, fileSize, periodLabel, projectStatusColor, nestProjects, subProjects, withPendingParent } from '../src/utils/projects'
 import { buildProjectPayload } from '../src/utils/forms'
 import type { Project } from '@dash4/shared'
 
@@ -133,5 +133,19 @@ describe('sous-projets', () => {
     const base = { name: ' Hôtel ', clientId: 5, status: 'planned' as const, startDate: '', endDate: '', address: '', description: '', latitude: null, longitude: null }
     expect(buildProjectPayload({ ...base, parentId: 1, clientBranding: true })).toMatchObject({ parent_id: 1, client_branding: true })
     expect(buildProjectPayload({ ...base, parentId: null, clientBranding: true })).not.toHaveProperty('parent_id')
+  })
+})
+
+describe('sous-projets dans la liste', () => {
+  it('liste chaque sous-projet sous son parent, à plat pendant une recherche', () => {
+    const list = [
+      { id: 1, parent_id: null },
+      { id: 2, parent_id: 1 },
+      { id: 3, parent_id: null },
+      { id: 4, parent_id: 9 },
+      { id: 5, parent_id: 1 },
+    ]
+    expect(nestProjects(list).map((g) => [g.project.id, g.children.map((c) => c.id)])).toEqual([[1, [2, 5]], [3, []], [4, []]])
+    expect(nestProjects(list, false)).toHaveLength(5)
   })
 })

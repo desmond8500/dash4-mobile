@@ -117,3 +117,20 @@ export function subProjects<T extends Pick<Project, 'parent_id' | 'name'>>(proje
 export function withPendingPhotoRemoval(project: Project, pending: Array<Pick<OutboxItem, 'method' | 'path'>>): Project {
   return pending.some((i) => i.method === 'DELETE' && i.path === `projects/${project.id}/photo`) ? { ...project, photo_url: null } : project
 }
+
+/**
+ * Liste des projets : chaque projet principal suivi de ses sous-projets. Un sous-projet dont le parent
+ * n'est pas dans la liste (autre onglet, autre statut) reste à sa place, seul. `nested: false` (recherche) :
+ * liste à plat.
+ */
+export function nestProjects<T extends Pick<Project, 'id' | 'parent_id'>>(list: T[], nested = true): Array<{ project: T; children: T[] }> {
+  if (!nested) return list.map((project) => ({ project, children: [] }))
+  const ids = new Set(list.map((p) => p.id))
+  const childrenOf = new Map<number, T[]>()
+  for (const p of list) {
+    if (p.parent_id != null && ids.has(p.parent_id)) childrenOf.set(p.parent_id, [...(childrenOf.get(p.parent_id) ?? []), p])
+  }
+  return list
+    .filter((p) => p.parent_id == null || !ids.has(p.parent_id))
+    .map((project) => ({ project, children: childrenOf.get(project.id) ?? [] }))
+}

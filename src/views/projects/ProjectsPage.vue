@@ -24,12 +24,13 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/vue'
-import { add, calendarOutline, cloudUploadOutline, personOutline, star } from 'ionicons/icons'
+import { add, calendarOutline, cloudUploadOutline, gitNetworkOutline, personOutline, star } from 'ionicons/icons'
 import { useAuthStore } from '@/stores/auth'
 import { useProjectsStore } from '@/stores/projects'
 import { matchesSearch } from '@/offline/collection'
 import ClientLogo from '@/components/ClientLogo.vue'
-import { projectStatusColor } from '@/utils/projects'
+import { nestProjects, projectStatusColor, withPendingParent } from '@/utils/projects'
+import { useSyncStore } from '@/stores/sync'
 import PullToRefresh from '@/components/PullToRefresh.vue'
 
 const viewMode = useViewMode('projects')
@@ -38,11 +39,16 @@ const auth = useAuthStore()
 const segment = ref<'active' | 'all'>('active')
 const search = ref('')
 
+const sync = useSyncStore()
 const list = computed(() =>
-  (segment.value === 'active' ? store.active : store.sorted).filter((p) =>
-    matchesSearch(search.value, [p.name, p.client?.name, p.address]),
-  ),
+  (segment.value === 'active' ? store.active : store.sorted)
+    .map((p) => withPendingParent(p, sync.pending, store.items))
+    .filter((p) => matchesSearch(search.value, [p.name, p.client?.name, p.address])),
 )
+// Sous-projets listés dans leur projet parent (à plat pendant une recherche)
+const groups = computed(() => nestProjects(list.value, !search.value.trim()))
+const tops = computed(() => groups.value.map((g) => g.project))
+const childrenOf = computed(() => new Map(groups.value.map((g) => [g.project.id, g.children])))
 
 const syncedLabel = computed(() =>
   store.syncedAt
@@ -93,7 +99,7 @@ async function refreshPage(): Promise<void> {
         </IonItem>
       </IonList>
 
-      <CardList v-if="viewMode === 'cards'" :items="list" :to="(p) => ({ name: 'project', params: { id: p.id } })">
+      <CardList v-if="viewMode === 'cards'" :items="tops" :to="(p) => ({ name: 'project', params: { id: p.id } })">
         <template #card="{ item }">
           <div class="card-head">
             <ClientLogo :name="item.name" :url="item.logo_url" :size="44" />
@@ -107,21 +113,40 @@ async function refreshPage(): Promise<void> {
             <span v-if="item.start_date || item.end_date"><IonIcon :icon="calendarOutline" /> {{ [item.start_date, item.end_date].filter(Boolean).map((d) => new Date(`${d}T00:00:00`).toLocaleDateString('fr-FR')).join(' → ') }}</span>
           </div>
           <div class="card-foot"><IonBadge :color="projectStatusColor(item.status.value)">{{ item.status.label }}</IonBadge></div>
+          <ul v-if="childrenOf.get(item.id)?.length" class="children">
+            <li v-for="c in childrenOf.get(item.id)" :key="c.id">
+              <RouterLink :to="{ name: 'project', params: { id: c.id } }" @click.stop>
+                <IonIcon :icon="gitNetworkOutline" aria-hidden="true" /> {{ c.name }}
+              </RouterLink>
+              <IonBadge :color="projectStatusColor(c.status.value)">{{ c.status.label }}</IonBadge>
+            </li>
+          </ul>
         </template>
       </CardList>
       <IonList v-else>
-        <IonItem v-for="p in list" :key="p.id" :router-link="{ name: 'project', params: { id: p.id } }" detail>
-          <ClientLogo slot="start" :name="p.name" :url="p.logo_url" :size="40" />
-          <IonLabel>
-            <h2>
-              <IonIcon v-if="p.is_favorite" :icon="star" color="warning" aria-label="Favori" />
-              {{ p.name }}
-            </h2>
-            <p>{{ p.client?.name }}<template v-if="p.manager"> · {{ p.manager.full_name }}</template></p>
-            <p v-if="p.parent">Sous-projet de {{ p.parent.name }}</p>
-          </IonLabel>
-          <IonBadge slot="end" :color="projectStatusColor(p.status.value)">{{ p.status.label }}</IonBadge>
-        </IonItem>
+        <template v-for="p in tops" :key="p.id">
+          <IonItem :router-link="{ name: 'project', params: { id: p.id } }" detail>
+            <ClientLogo slot="start" :name="p.name" :url="p.logo_url" :size="40" />
+            <IonLabel>
+              <h2>
+                <IonIcon v-if="p.is_favorite" :icon="star" color="warning" aria-label="Favori" />
+                {{ p.name }}
+              </h2>
+              <p>{{ p.client?.name }}<template v-if="p.manager"> · {{ p.manager.full_name }}</template></p>
+              <p v-if="p.parent">Sous-projet de {{ p.parent.name }}</p>
+            </IonLabel>
+            <IonBadge slot="end" :color="projectStatusColor(p.status.value)">{{ p.status.label }}</IonBadge>
+          </IonItem>
+          <!-- Sous-projets listés sous leur parent -->
+          <IonItem v-for="c in childrenOf.get(p.id)" :key="c.id" :router-link="{ name: 'project', params: { id: c.id } }" detail class="child-item">
+            <IonIcon slot="start" :icon="gitNetworkOutline" color="medium" aria-hidden="true" />
+            <IonLabel>
+              <h3>{{ c.name }}</h3>
+              <p>{{ c.client?.name }}<template v-if="c.manager"> · {{ c.manager.full_name }}</template></p>
+            </IonLabel>
+            <IonBadge slot="end" :color="projectStatusColor(c.status.value)">{{ c.status.label }}</IonBadge>
+          </IonItem>
+        </template>
       </IonList>
 
       <div v-if="!list.length" class="ion-padding ion-text-center">
@@ -143,6 +168,36 @@ async function refreshPage(): Promise<void> {
 </template>
 
 <style scoped>
+.child-item {
+  --padding-start: 2.25rem;
+}
+
+.children {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0.4rem 0 0;
+  border-top: 1px solid var(--ion-color-step-150, rgba(0, 0, 0, 0.1));
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.children li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.children a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: inherit;
+  text-decoration: none;
+}
+
 h2 ion-icon {
   vertical-align: -2px;
 }

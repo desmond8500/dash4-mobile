@@ -23,6 +23,8 @@ Un projet peut avoir des **sous-projets** (un seul niveau). Sur la fiche, onglet
 - **Basculer en sous-projet de…** : rattache le projet à un projet principal (pas s'il a lui-même des sous-projets).
 - Sur un sous-projet : lien vers le **projet parent**, interrupteur **Documents au nom de …** (le client du parent remplace l'entreprise sur tous les PDF du sous-projet : en-tête, pied de page et logo ; ni signature, ni cachet, ni banque de l'entreprise), et **Redevenir un projet principal**.
 
+Dans la **liste des projets**, les sous-projets sont listés sous leur projet parent (décalés, avec leur statut) ; pendant une recherche, la liste est à plat et chaque sous-projet indique son parent.
+
 Tout cela marche sans réseau : envoyé au retour du réseau.
 
 ## Devis
