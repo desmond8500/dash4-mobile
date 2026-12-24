@@ -46,7 +46,7 @@ describe('localisation du chantier', () => {
     expect(withPendingLocation(project, [{ method: 'PATCH', path: 'projects/7', payload: { latitude: null, longitude: null } }])).toMatchObject({ address: 'Point E', latitude: null })
     expect(roundCoordinate(14.716677123456)).toBe(14.7166771)
     expect(mapUrl(null, 1)).toBeNull()
-    expect(mapUrl(14.7, -17.4)).toContain('mlat=14.7&mlon=-17.4')
+    expect(mapUrl(14.7, -17.4)).toBe('https://www.google.com/maps/search/?api=1&query=14.7,-17.4')
   })
 })
 

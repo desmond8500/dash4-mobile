@@ -70,9 +70,9 @@ export function withPendingLocation(project: Project, pending: Array<Pick<Outbox
   return result
 }
 
-/** Lien vers la carte (OpenStreetMap) pour vérifier un point. */
+/** Lien vers la carte (Google Maps) pour vérifier un point. */
 export function mapUrl(lat: number | null, lng: number | null): string | null {
-  return lat !== null && lng !== null ? `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}` : null
+  return lat !== null && lng !== null ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` : null
 }
 
 /** Projet tel qu'il sera une fois son changement de statut en attente envoyé (dernier choix gagnant). */

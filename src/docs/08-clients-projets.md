@@ -12,7 +12,7 @@ Rubriques réservées aux **gestionnaires**, selon leurs droits.
 
 ## Projets
 
-- Filtres **En cours** / **Tous**, favoris, recherche par projet, client, adresse ; **Nouveau projet** (nom, client, adresse, début, fin prévue, statut, position).
+- Filtres **En cours** / **Tous**, favoris, recherche par projet, client, adresse ; **Nouveau projet** (nom, client, adresse, début, fin prévue, statut, position). La **Position GPS** d'un projet s'ouvre dans Google Maps.
 - Fiche : **Changer le statut**, **Étapes du projet**, **Tâches**, **Rapports d'intervention**, **Chantier**, **Notes** (une note s'ajoute même sans réseau, peut être épinglée), **Documents**, **Liens**, **Localisation**, photo.
 
 ## Sous-projets
