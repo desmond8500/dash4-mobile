@@ -2,13 +2,18 @@
 
 Onglet **Plans** et fiche **Chantier** d'un projet. Tout est lisible sans réseau.
 
-<!-- mots-clés : plusieurs emplacements, plusieurs niveaux, plusieurs pièces, locaux, chantier, plan, équipement, caméra, numéro de série, adresse ip, baie, rack, synoptique, synoptique anonyme, systèmes pdf, fusionné, par niveau, scanner, avancement, système, calque, légende, photo article -->
+<!-- mots-clés : plusieurs emplacements, plusieurs niveaux, plusieurs pièces, locaux, chantier, plan, équipement, caméra, numéro de série, adresse ip, baie, rack, synoptique, synoptique anonyme, systèmes pdf, fusionné, par niveau, scanner, avancement, système, calque, légende, photo article, dashcad, dessin, hors ligne, enregistrer le plan, copie, conflit -->
 
 ## Plans
 
 - **Mes chantiers** : les plans des projets que vous suivez ; recherche par plan, projet, bâtiment ou niveau.
 - **Disponible hors ligne** indique les plans gardés sur le téléphone.
-- Sur un plan : zoom, **Vue entière**, pages, **Calques**, **Légende**, **Chercher sur le plan** (équipement, n° de série, adresse IP). Toucher un repère ouvre l'équipement.
+- **Plans DashCAD** : ils s'ouvrent dans **DashCAD**, embarqué dans l'application, **même sans réseau** (une fois le plan gardé sur le téléphone). On y dessine comme sur le web : murs, blocs, câbles, calques, couverture des caméras…
+- **Enregistrer** (en haut, ou dans la barre de DashCAD) garde le plan sur le téléphone et l'envoie dès qu'il y a du réseau (écran **Synchronisation**). « Sur le téléphone » s'affiche tant qu'il n'est pas parti ; deux enregistrements avant l'envoi n'en font qu'un.
+- Si le plan a été modifié ailleurs entre-temps (web, autre téléphone), rien n'est écrasé : votre version arrive sur le serveur comme un **nouveau plan** « … (copie du …) », à comparer et fusionner sur le web.
+- Lier un symbole à un équipement : fiche du symbole dans DashCAD › **Équipement Dash4 › Choisir…**, puis l'équipement du chantier dans la liste.
+- Sans droit de modifier le chantier, DashCAD s'ouvre en **lecture seule**. Les nouveaux plans se créent sur le web.
+- **Anciens plans** (PDF ou image d'avant DashCAD) : zoom, **Vue entière**, pages, **Calques**, **Légende**, **Chercher sur le plan** (équipement, n° de série, adresse IP). Toucher un repère ouvre l'équipement. Ils ne se modifient plus.
 
 ## Fiche chantier
 

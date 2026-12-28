@@ -7,3 +7,4 @@ dist/
 .netlify/
 *.keystore
 *.jks
+public/dashcad/

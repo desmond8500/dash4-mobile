@@ -280,7 +280,7 @@ async function changeStatus(e: Equipment): Promise<void> {
         </div>
 
         <IonList v-if="plans.length" inset>
-          <IonItem v-for="p in plans" :key="p.id" :router-link="{ name: 'site-plan', params: { projectId: id, planId: p.id } }" detail>
+          <IonItem v-for="p in plans" :key="p.id" :router-link="{ name: p.kind === 'cad' ? 'site-plan-cad' : 'site-plan', params: { projectId: id, planId: p.id } }" detail>
             <IonLabel>{{ p.name }}<p>{{ p.kind === 'pdf' ? 'PDF' : 'Image' }} · {{ p.markers?.length ?? 0 }} repère(s)</p></IonLabel>
           </IonItem>
         </IonList>

@@ -348,6 +348,14 @@ export const router = createRouter({
           meta: { permissions: ['sites.update', 'sites.update.own'] },
         },
         {
+          // Plan DashCAD : DashCAD embarqué, hors ligne
+          path: 'chantier/:projectId(\\d+)/plans/:planId(\\d+)/dashcad',
+          name: 'site-plan-cad',
+          component: () => import('@/views/sites/CadPlanPage.vue'),
+          props: true,
+          meta: { permissions: ['sites.view', 'sites.view.own'] },
+        },
+        {
           path: 'chantier/:projectId(\\d+)/plans/:planId(\\d+)',
           name: 'site-plan',
           component: () => import('@/views/sites/PlanPage.vue'),

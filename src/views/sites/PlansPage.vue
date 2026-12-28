@@ -139,7 +139,7 @@ async function keep(list: Plan[]): Promise<void> {
           <IonLabel>{{ g.project.name }}</IonLabel>
           <IonButton v-if="g.plans.some((p) => !offline(p))" size="small" fill="clear" :disabled="!!downloading" @click="keep(g.plans.filter((p) => !offline(p)))">Garder</IonButton>
         </IonListHeader>
-        <IonItem v-for="p in g.plans" :key="p.id" :router-link="{ name: 'site-plan', params: { projectId: p.project_id, planId: p.id } }" detail>
+        <IonItem v-for="p in g.plans" :key="p.id" :router-link="{ name: p.kind === 'cad' ? 'site-plan-cad' : 'site-plan', params: { projectId: p.project_id, planId: p.id } }" detail>
           <IonIcon slot="start" :icon="mapOutline" color="medium" aria-hidden="true" />
           <IonLabel class="ion-text-wrap">
             <h3>{{ p.name }}</h3>
