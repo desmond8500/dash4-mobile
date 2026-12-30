@@ -105,4 +105,28 @@ ion-label.ion-color-warning {
 .md blockquote { border-left: 3px solid var(--ion-color-medium); padding-left: 0.6rem; color: var(--ion-color-medium-shade); }
 .md code { background: var(--ion-color-light); border-radius: 4px; padding: 0 0.25rem; font-size: 0.9em; }
 .md hr { border: none; border-top: 1px solid var(--ion-color-light-shade); margin: 0.6rem 0; }
+.md .md-table {
+  margin: 0 0 0.5rem;
+  overflow-x: auto;
+}
+.md .md-table table {
+  border-collapse: collapse;
+}
+.md .md-table th,
+.md .md-table td {
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--ion-color-step-250, #bfbfbf);
+  text-align: left;
+  vertical-align: top;
+}
+.md .md-table th {
+  background: var(--ion-color-step-100, #e6e6e6);
+  font-weight: 600;
+}
+.md .md-table .md-center {
+  text-align: center;
+}
+.md .md-table .md-right {
+  text-align: right;
+}
 .md .mention { color: var(--ion-color-primary); font-weight: 600; }

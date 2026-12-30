@@ -47,3 +47,5 @@ La page **Notifications** liste les mentions, relances, décisions et rappels. F
 
 - **Thème** clair ou sombre : dans *Profil › Préférences*.
 - Plusieurs listes ont une bascule **Liste / Cartes**.
+
+Les tableaux saisis depuis le web dans une note, un rapport ou un devis s'affichent en tableau ; faites-les glisser sur le côté s'ils sont plus larges que l'écran.
