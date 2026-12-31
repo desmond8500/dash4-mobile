@@ -576,8 +576,8 @@ async function refreshPage(): Promise<void> {
   text-align: center;
 }
 .stat.main {
-  background: #146a3f;
-  border-color: #146a3f;
+  background: var(--stat-main-bg, #146a3f);
+  border-color: var(--stat-main-bg, #146a3f);
   color: #ffffff;
 }
 .stat.main ion-icon,

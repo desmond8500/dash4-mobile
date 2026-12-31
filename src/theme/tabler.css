@@ -1,0 +1,78 @@
+/*
+ * Thème Tabler, clair et sombre : mêmes couleurs que le front web (bleu, gris bleutés, police Inter, coins de 8 px).
+ * Le bleu des boutons est un peu plus foncé que le bleu Tabler #066fd1 : blanc à 6:1, lisible en plein soleil.
+ * Chargé après variables.css et design.css.
+ */
+:root.theme-tabler {
+  --ion-font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --stat-main-bg: #0561b7;
+}
+
+:root.theme-tabler:not(.ion-palette-dark) {
+  --ion-color-primary: #0561b7;
+  --ion-color-primary-rgb: 5, 97, 183;
+  --ion-color-primary-shade: #044f95;
+  --ion-color-primary-tint: #066fd1;
+  --ion-background-color: #f6f8fb;
+  --ion-background-color-rgb: 246, 248, 251;
+  --ion-text-color: #182433;
+  --ion-text-color-rgb: 24, 36, 51;
+  --ion-color-medium: #435066;
+  --ion-color-medium-rgb: 67, 80, 102;
+  --ion-color-medium-shade: #3b465a;
+  --ion-color-medium-tint: #566275;
+  --ion-text-color-step-600: #435066;
+  --ion-text-color-step-650: #435066;
+  --ion-color-step-50: #f6f8fb;
+  --ion-color-step-100: #eef1f5;
+  --ion-color-step-150: #dce1e7;
+  --ion-color-step-200: #dce1e7;
+  --ion-color-step-250: #c8d0d9;
+  --tyto-border: #dce1e7;
+}
+
+:root.theme-tabler.ion-palette-dark {
+  --ion-color-primary: #5aa9e8;
+  --ion-color-primary-rgb: 90, 169, 232;
+  --ion-color-primary-contrast: #111a26;
+  --ion-color-primary-contrast-rgb: 17, 26, 38;
+  --ion-color-primary-shade: #4f95cc;
+  --ion-color-primary-tint: #6bb2ea;
+  --ion-background-color: #111a26;
+  --ion-background-color-rgb: 17, 26, 38;
+  --ion-color-danger: #ff7a84;
+  --ion-color-danger-rgb: 255, 122, 132;
+  --ion-color-danger-contrast: #111a26;
+  --ion-color-danger-contrast-rgb: 17, 26, 38;
+  --ion-color-danger-shade: #e06b74;
+  --ion-color-danger-tint: #ff8790;
+  --ion-item-background: #182433;
+  --ion-card-background: #182433;
+  --ion-toolbar-background: #182433;
+  --ion-tab-bar-background: #182433;
+  --ion-text-color: #f1f4f8;
+  --ion-text-color-rgb: 241, 244, 248;
+  --ion-color-medium: #a9b4c1;
+  --ion-color-medium-rgb: 169, 180, 193;
+  --ion-color-medium-contrast: #111a26;
+  --ion-color-medium-contrast-rgb: 17, 26, 38;
+  --ion-color-medium-shade: #959eaa;
+  --ion-color-medium-tint: #b2bcc7;
+  --ion-text-color-step-600: #a9b4c1;
+  --ion-text-color-step-650: #a9b4c1;
+  --ion-color-step-50: #182433;
+  --ion-color-step-100: #213044;
+  --ion-color-step-150: #2c3c51;
+  --ion-color-step-200: #2c3c51;
+  --ion-color-step-250: #465468;
+  --tyto-border: #2c3c51;
+}
+
+/* Formes du kit : coins de 8 px, titres moins gras */
+:root.theme-tabler :is(ion-card, ion-list.list-inset, .entity-card, .task-card, .hero, .today, .action, .block, .stat, .status-bar) {
+  border-radius: 8px;
+}
+
+:root.theme-tabler :is(h1, h2) {
+  font-weight: 600;
+}

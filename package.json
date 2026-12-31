@@ -1,6 +1,6 @@
 {
   "name": "dash4-mobile",
-  "version": "0.43.7",
+  "version": "0.44.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -24,6 +24,7 @@
     "@capacitor/network": "^8.0.1",
     "@capacitor/preferences": "^8.0.1",
     "@dash4/shared": "github:desmond8500/dash4-shared#c097cf4ccb95c93238d73c149323d6691d0e207d",
+    "@fontsource-variable/inter": "^6.0.2",
     "@fontsource-variable/montserrat": "^5.3.1",
     "@ionic/vue": "^9.0.11",
     "@ionic/vue-router": "^9.0.11",

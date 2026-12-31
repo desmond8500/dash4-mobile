@@ -2,7 +2,7 @@
 
 L'application mobile Dash4 sert aux **gestionnaires** comme aux **techniciens**. Chacun voit les rubriques de son type de compte et de son profil ; un technicien ne voit jamais de prix.
 
-<!-- mots-clés : connexion, login, mot de passe, onglets, plus, créer, recherche, thème, notifications, installer, apk, android, mise à jour, nouvelle version, actualiser, rafraîchir, tirer, glisser, chargement, lent -->
+<!-- mots-clés : connexion, login, mot de passe, onglets, plus, créer, recherche, thème, mineral, paper, tabler, sombre, notifications, installer, apk, android, mise à jour, nouvelle version, actualiser, rafraîchir, tirer, glisser, chargement, lent -->
 
 ## Installer l'application
 
@@ -45,7 +45,7 @@ La page **Notifications** liste les mentions, relances, décisions et rappels. F
 
 ## Affichage
 
-- **Thème** clair ou sombre : dans *Profil › Préférences*.
+- **Thème** : dans *Profil › Préférences*. **Mineral** (vert), **Paper** (blancs cassés, moins éblouissant), **Tabler** (bleu), **Sombre** (gris verts), **Tabler sombre** (bleu nuit), ou **Comme l'appareil**, qui passe du clair au sombre dans le style choisi juste avant. Le style est retenu sur ce téléphone.
 - Plusieurs listes ont une bascule **Liste / Cartes**.
 
 Les tableaux saisis depuis le web dans une note, un rapport ou un devis s'affichent en tableau ; faites-les glisser sur le côté s'ils sont plus larges que l'écran.

@@ -127,7 +127,7 @@ ion-tab-button ion-icon {
   color: var(--tyto-warning-text);
 }
 .pill-success {
-  color: var(--ion-color-success);
+  color: var(--tyto-success-text);
 }
 .pill-medium {
   color: var(--ion-color-medium);

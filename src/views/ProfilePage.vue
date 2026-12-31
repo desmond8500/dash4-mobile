@@ -109,7 +109,7 @@ async function changePassword(): Promise<void> {
 }
 
 // Préférences : enregistrées sur le téléphone, envoyées par la file d'attente
-// Thème : Mineral ou Paper (style clair gardé sur le téléphone), Sombre, ou comme l'appareil
+// Thème : Mineral, Paper ou Tabler (style clair gardé sur le téléphone), Sombre, ou comme l'appareil
 const lightStyle = ref(storedLightStyle())
 const currentTheme = computed(() => themeChoice(auth.user?.preferences?.theme ?? 'system', lightStyle.value))
 async function setTheme(choice: ThemeChoice): Promise<void> {

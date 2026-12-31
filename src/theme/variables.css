@@ -18,6 +18,7 @@
  * (les gris d'Ionic en apparence iOS descendaient sous 3:1).
  */
 :root {
+  --tyto-success-text: #166534;
   --tyto-warning-text: #855700;
 }
 :root:not(.ion-palette-dark) {
@@ -31,6 +32,7 @@
   --ion-text-color-step-650: #4a524e;
 }
 :root.ion-palette-dark {
+  --tyto-success-text: #86efac;
   --tyto-warning-text: #ffd45c;
   --ion-text-color-step-600: #b4beb9;
   --ion-text-color-step-650: #b4beb9;

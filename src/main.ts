@@ -11,9 +11,11 @@ import '@ionic/vue/css/flex-utils.css'
 import '@ionic/vue/css/display.css'
 import '@ionic/vue/css/palettes/dark.class.css'
 import '@fontsource-variable/montserrat'
+import '@fontsource-variable/inter'
 import './theme/variables.css'
 import './theme/cards.css'
 import './theme/design.css'
+import './theme/tabler.css'
 import { applyLightStyle, storedLightStyle } from './utils/theme'
 import App from './App.vue'
 import { router } from './router'
@@ -24,7 +26,7 @@ import { usePreloadStore } from './stores/preload'
 import { clearOpenedFiles } from './utils/openBlob'
 import { registerSW } from 'virtual:pwa-register'
 
-// Style clair TYTO (Mineral ou Paper) gardé sur le téléphone
+// Style clair TYTO (Mineral, Paper ou Tabler) gardé sur le téléphone
 applyLightStyle(storedLightStyle(), false)
 
 // Apparence iOS partout (Android compris) : titres, listes, onglets, boutons et animations façon iPhone
