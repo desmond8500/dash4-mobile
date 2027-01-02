@@ -5,6 +5,7 @@ import type { CurrentUser, LoginPayload } from '@dash4/shared'
 import { api, tokenStorage } from '@/services/api'
 import { indexedDbOutboxStore, kv, wipeLocalData } from '@/offline/db'
 import { applyTheme } from '@/utils/theme'
+import { useDraftsStore } from './drafts'
 import { useUploadsStore } from './uploads'
 
 const USER_KEY = 'currentUser'
@@ -115,7 +116,9 @@ export const useAuthStore = defineStore('auth', () => {
 
     // Un autre compte se connecte sur ce téléphone : rien de l'ancien compte ne doit rester
     if (cached && cached.id !== response.user.id) {
-      const count = await unsent()
+      const drafts = useDraftsStore()
+      await drafts.load().catch(() => undefined)
+      const count = (await unsent()) + drafts.count
       if (count && confirmReplace && !(await confirmReplace(cached.full_name, count))) {
         await api.auth.logout().catch(() => undefined)
         await tokenStorage.set(null)

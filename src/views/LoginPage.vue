@@ -38,7 +38,7 @@ onMounted(async () => {
 async function confirmReplace(previous: string, count: number): Promise<boolean> {
   const alert = await alertController.create({
     header: 'Données non envoyées',
-    message: `${count} action(s) ou photo(s) de ${previous} attendent sur ce téléphone. Elles seront perdues si vous continuez avec un autre compte.`,
+    message: `${count} action(s), photo(s) ou brouillon(s) de ${previous} attendent sur ce téléphone. Elles seront perdues si vous continuez avec un autre compte.`,
     buttons: [
       { text: 'Annuler', role: 'cancel' },
       { text: 'Continuer et les effacer', role: 'destructive' },

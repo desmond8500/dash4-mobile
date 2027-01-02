@@ -25,12 +25,14 @@ import {
   IonSegmentButton,
   IonSelect,
   IonSelectOption,
+  alertController,
 } from '@ionic/vue'
 import { JOURNAL_TYPES, type JournalType } from '@dash4/shared'
 import { filterJournals, groupJournalsByMonth, journalProjectOptions } from '@/utils/journals'
-import { add, calendarOutline, cloudOfflineOutline, imagesOutline, peopleOutline } from 'ionicons/icons'
+import { add, calendarOutline, cloudOfflineOutline, createOutline, imagesOutline, peopleOutline, trashOutline } from 'ionicons/icons'
 import { useAuthStore } from '@/stores/auth'
 import { useJournalsStore } from '@/stores/journals'
+import { useDraftsStore, type FormDraft } from '@/stores/drafts'
 import { useProgressive } from '@/composables/useProgressive'
 import LoadMore from '@/components/LoadMore.vue'
 import PullToRefresh from '@/components/PullToRefresh.vue'
@@ -40,7 +42,27 @@ const viewMode = useViewMode('journals')
 const store = useJournalsStore()
 const auth = useAuthStore()
 
+// Rapports commencés et pas enregistrés (sur ce téléphone seulement)
+const drafts = useDraftsStore()
+const journalDrafts = computed(() => drafts.list.filter((d) => d.kind === 'journal'))
+const draftRoute = (d: FormDraft) => (d.recordId ? { name: 'journal-edit', params: { id: d.recordId } } : { name: 'journal-new', query: { draft: d.id } })
+const draftInfo = (d: FormDraft) =>
+  [
+    d.recordId ? 'Modification' : null,
+    new Date(d.updatedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }),
+    d.photos.length ? `${d.photos.length} photo${d.photos.length > 1 ? 's' : ''}` : null,
+  ].filter(Boolean).join(' · ')
+async function removeDraft(d: FormDraft): Promise<void> {
+  const alert = await alertController.create({
+    header: 'Supprimer le brouillon ?',
+    message: `« ${d.title} » et ses photos seront effacés du téléphone.`,
+    buttons: [{ text: 'Garder', role: 'cancel' }, { text: 'Supprimer', role: 'destructive', handler: () => void drafts.remove(d.id) }],
+  })
+  await alert.present()
+}
+
 onMounted(async () => {
+  void drafts.load().catch(() => undefined)
   await store.load()
   void store.refresh().catch(() => undefined)
 })
@@ -94,6 +116,18 @@ function clearFilters(): void {
     <IonContent>
       <PullToRefresh :refresh="refreshPage" />
 
+      <IonList v-if="journalDrafts.length" inset>
+        <IonListHeader><IonLabel>Brouillons</IonLabel></IonListHeader>
+        <IonItem v-for="d in journalDrafts" :key="d.id">
+          <IonIcon slot="start" :icon="createOutline" color="medium" aria-hidden="true" />
+          <IonLabel class="ion-text-wrap">
+            <RouterLink :to="draftRoute(d)" class="draft-link">{{ d.title }}</RouterLink>
+            <p>{{ draftInfo(d) }}</p>
+          </IonLabel>
+          <IonButton slot="end" fill="clear" color="medium" class="draft-remove" :aria-label="`Supprimer le brouillon « ${d.title} »`" @click="removeDraft(d)"><IonIcon slot="icon-only" :icon="trashOutline" aria-hidden="true" /></IonButton>
+        </IonItem>
+      </IonList>
+
       <IonList v-if="store.pending.length" inset>
         <IonListHeader><IonLabel>En attente d'envoi</IonLabel></IonListHeader>
         <IonItem v-for="p in store.pending" :key="p.id">
@@ -138,7 +172,7 @@ function clearFilters(): void {
       </IonList>
       </template>
       <LoadMore :has-more="hasMore" @more="more" />
-      <div v-if="!store.sorted.length && !store.pending.length" class="ion-padding ion-text-center">
+      <div v-if="!store.sorted.length && !store.pending.length && !journalDrafts.length" class="ion-padding ion-text-center">
         <IonText color="medium"><p>Aucun rapport. Touchez + après une intervention, même sans réseau.</p></IonText>
       </div>
       <div v-else-if="store.sorted.length && !shown.length" class="ion-padding ion-text-center">
@@ -152,6 +186,24 @@ function clearFilters(): void {
 </template>
 
 <style scoped>
+/* Toute la ligne ouvre le brouillon, sauf la corbeille */
+.draft-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+.draft-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.draft-remove {
+  position: relative;
+  z-index: 1;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
 .filters {
   --padding-start: 0.75rem;
   --padding-end: 0.75rem;

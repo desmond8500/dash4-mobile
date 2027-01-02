@@ -31,6 +31,7 @@ import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
 import { useSyncStore } from '@/stores/sync'
+import { useDraftsStore } from '@/stores/drafts'
 import { usePlanIconsStore } from '@/stores/planIcons'
 import { useAppUpdateStore } from '@/stores/appUpdate'
 import { profileChanges } from '@/utils/profile'
@@ -137,11 +138,17 @@ const lastSyncLabel = computed(() =>
     : 'Pas encore',
 )
 
+const drafts = useDraftsStore()
 async function logout(): Promise<void> {
-  if (sync.unsentCount > 0) {
+  await drafts.load().catch(() => undefined)
+  const waiting = [
+    sync.unsentCount ? `${sync.unsentCount} action(s) ou photo(s) pas encore envoyées` : null,
+    drafts.count ? `${drafts.count} brouillon(s) de rapport` : null,
+  ].filter(Boolean)
+  if (waiting.length) {
     const alert = await alertController.create({
-      header: 'Envois en attente',
-      message: `${sync.unsentCount} action(s) ou photo(s) n'ont pas encore été envoyées et seront perdues si vous vous déconnectez.`,
+      header: 'Données pas encore envoyées',
+      message: `À perdre si vous vous déconnectez : ${waiting.join(' et ')}.`,
       buttons: [
         { text: 'Annuler', role: 'cancel' },
         { text: 'Se déconnecter quand même', role: 'destructive' },

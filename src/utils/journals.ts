@@ -41,6 +41,28 @@ export interface JournalForm {
 let seq = 0
 const nextKey = (prefix: string) => `${prefix}-${++seq}`
 
+/** Brouillon repris après un redémarrage : les prochaines clés ne doivent pas reprendre les siennes. */
+export function reserveKeys(form: Pick<JournalForm, 'sections' | 'participants'>): void {
+  for (const { key } of [...form.sections, ...form.participants]) {
+    const n = Number(/^[sp]-(\d+)$/.exec(key)?.[1] ?? 0)
+    if (n > seq) seq = n
+  }
+}
+
+/**
+ * Brouillon à proposer pour un nouveau rapport : même tâche, même projet, ou le plus récent quand on
+ * ouvre un rapport vide. `drafts` va du plus récent au plus ancien.
+ */
+export function draftToResume<D extends { recordId: number | null; form: unknown }>(drafts: D[], from: { taskId?: number | null; projectId?: number | null }): D | undefined {
+  return drafts.find((d) => {
+    const form = d.form as JournalForm
+    if (d.recordId !== null) return false
+    if (from.taskId) return form.taskId === from.taskId
+    if (from.projectId) return form.projectId === from.projectId
+    return true
+  })
+}
+
 /** Nouveau rapport : les trois sections habituelles, vides. */
 export function newJournalForm(today: string): JournalForm {
   return {

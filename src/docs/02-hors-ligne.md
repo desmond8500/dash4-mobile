@@ -29,6 +29,8 @@ L'envoi se fait automatiquement : au retour du réseau, quand l'application revi
 
 Un bandeau **Hors ligne** s'affiche tant qu'il n'y a pas de réseau.
 
+Un rapport commencé et pas enregistré reste en **brouillon** sur le téléphone (voir *Rapports d'intervention*) : il n'est pas dans la file d'attente.
+
 ## Suivre la synchronisation
 
 *Profil › Envois en attente* ouvre l'écran **Synchronisation** : il montre tout ce qui n'est pas encore sur le serveur, actions et photos. **Envoyer maintenant** lance l'envoi sans attendre.

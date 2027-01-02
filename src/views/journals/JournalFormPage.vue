@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import {
   IonBackButton,
   IonButton,
@@ -37,13 +37,17 @@ import { useTasksStore } from '@/stores/tasks'
 import { todayIso } from '@/utils/expenses'
 import { openPhotos } from '@/utils/lightbox'
 import SearchSelect from '@/components/SearchSelect.vue'
+import { useDraftsStore, type FormDraft } from '@/stores/drafts'
+import { useFormDraft, type FormPhoto } from '@/composables/useFormDraft'
 import {
   addParticipant,
   buildJournalPayload,
+  draftToResume,
   duplicateJournalForm,
   journalProjectOptions,
   journalToForm,
   newJournalForm,
+  reserveKeys,
   sectionPositions,
   type JournalForm,
   type ParticipantDraft,
@@ -52,7 +56,7 @@ import {
 /**
  * Rapport d'intervention : nouveau (depuis une tâche ou non) ou modification d'un rapport existant.
  * Lié à un projet, avec ses intervenants (équipe, contacts du client ou noms libres), photos et position.
- * Tout marche hors ligne : l'envoi part au retour du réseau.
+ * Tout marche hors ligne : l'envoi part au retour du réseau. La saisie est gardée en brouillon, photos comprises.
  */
 const props = defineProps<{ id?: string }>()
 const auth = useAuthStore()
@@ -67,13 +71,55 @@ const ionRouter = useIonRouter()
 const editing = ref<Journal | null>(null)
 const form = ref<JournalForm>(newJournalForm(todayIso()))
 /** Photos prises pour une section (par sa clé) ou pour le rapport en général. */
-const photos = ref<Array<{ file: File; url: string; slot: string }>>([])
+const photos = ref<FormPhoto[]>([])
 const ofSlot = (slot: string) => photos.value.filter((p) => p.slot === slot)
 const withPosition = ref(false)
 const locating = ref(false)
 const error = ref<string | null>(null)
 const saving = ref(false)
 const notFound = ref(false)
+
+// Brouillon automatique
+const drafts = useDraftsStore()
+const draft = useFormDraft({
+  kind: 'journal',
+  form,
+  photos,
+  title: () => form.value.title.trim() || projectOf(form.value.projectId)?.name || 'Rapport sans titre',
+})
+const draftTime = computed(() => (draft.savedAt.value ? new Date(draft.savedAt.value).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : null))
+
+async function resume(d: FormDraft): Promise<void> {
+  const saved = JSON.parse(JSON.stringify(d.form)) as JournalForm
+  reserveKeys(saved)
+  form.value = saved
+  photos.value = (await drafts.photosOf(d)).map((p) => ({ key: p.key, slot: p.slot, file: p.blob, url: URL.createObjectURL(p.blob) }))
+  withPosition.value = saved.latitude !== null
+  draft.start({ draft: d })
+}
+
+async function askResume(d: FormDraft, message: string, other: string): Promise<boolean> {
+  const alert = await alertController.create({
+    header: 'Reprendre le brouillon ?',
+    message,
+    backdropDismiss: false,
+    buttons: [{ text: other, role: 'other' }, { text: 'Reprendre', role: 'resume' }],
+  })
+  await alert.present()
+  return (await alert.onDidDismiss()).role === 'resume'
+}
+const draftDate = (d: FormDraft) => new Date(d.updatedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+
+/** Sortie sans enregistrer : rien n'est perdu, et on peut effacer d'un geste. */
+onBeforeRouteLeave(async () => {
+  if (saving.value || !(await draft.flush())) return
+  const toast = await toastController.create({
+    message: 'Brouillon gardé dans Rapports.',
+    duration: 4000,
+    position: 'top',
+  })
+  void toast.present()
+})
 
 const myTasks = computed(() => tasks.mine.filter((t) => OPEN_TASK_STATUSES.includes(t.status.value) || t.id === form.value.taskId))
 const projectOptions = computed(() =>
@@ -113,8 +159,30 @@ function removeParticipant(p: ParticipantDraft): void {
 const kindLabel = { team: 'Équipe', contact: 'Client', other: 'Autre' } as const
 
 onMounted(async () => {
-  await Promise.all([store.load(), tasks.load(), projects.load().catch(() => undefined), clients.load().catch(() => undefined)])
+  await Promise.all([drafts.load().catch(() => undefined), store.load(), tasks.load(), projects.load().catch(() => undefined), clients.load().catch(() => undefined)])
   void store.loadTeam()
+  await openForm()
+})
+
+/**
+ * Ionic garde l'écran « nouveau rapport » ouvert quand on change d'onglet, et le réaffiche tel quel même
+ * pour une autre tâche ou un autre brouillon : la saisie en cours est gardée, puis le bon rapport s'ouvre.
+ */
+let openedPath = ''
+watch(() => route.fullPath, async (path) => {
+  if (props.id || route.name !== 'journal-new' || !openedPath || path === openedPath) return
+  openedPath = path
+  await draft.flush()
+  draft.pause()
+  form.value = newJournalForm(todayIso())
+  photos.value = []
+  withPosition.value = false
+  error.value = null
+  await openForm()
+})
+
+async function openForm(): Promise<void> {
+  openedPath = route.fullPath
   if (props.id) {
     const journal = store.find(Number(props.id))
     if (!journal) {
@@ -122,23 +190,37 @@ onMounted(async () => {
       return
     }
     editing.value = journal
+    const kept = drafts.forRecord('journal', journal.id)
+    if (kept) {
+      const changed = kept.baseUpdatedAt !== journal.updated_at ? ' Le rapport a changé depuis : vérifiez avant d\'enregistrer.' : ''
+      if (await askResume(kept, `Vos modifications du ${draftDate(kept)} n'ont pas été enregistrées.${changed}`, 'Les effacer')) return resume(kept)
+      await drafts.remove(kept.id)
+    }
     form.value = journalToForm(journal)
     withPosition.value = journal.latitude !== null
+    draft.start({ recordId: journal.id, baseUpdatedAt: journal.updated_at })
     return
   }
+  // Brouillon choisi dans la liste
+  const chosen = typeof route.query.draft === 'string' ? drafts.find(route.query.draft) : undefined
+  if (chosen) return resume(chosen)
   // Dupliquer un rapport : mêmes projet, intervenants et sections, date du jour
   const source = store.find(Number(route.query.from))
   if (source) {
     form.value = duplicateJournalForm(source, todayIso())
+    draft.start()
     return
   }
   // Nouveau rapport : l'auteur est intervenant d'office ; depuis une tâche, son projet et ses intervenants
   if (auth.user) form.value.participants = addParticipant([], { user_id: auth.user.id, contact_id: null, name: auth.user.full_name, role: '', kind: 'team' })
   const projectId = Number(route.query.project_id)
-  if (projectId) form.value.projectId = projectId
   const taskId = Number(route.query.task_id)
+  const previous = draftToResume(drafts.list, { taskId, projectId })
+  if (previous && (await askResume(previous, `« ${previous.title} », commencé et pas enregistré (${draftDate(previous)}).`, 'Nouveau rapport'))) return resume(previous)
+  if (projectId) form.value.projectId = projectId
   if (taskId) onTask(taskId)
-})
+  draft.start()
+}
 
 function onTask(id: number | null): void {
   form.value.taskId = id
@@ -179,7 +261,7 @@ const canPhoto = (s: { id?: number }) => !editing.value || !!s.id
 
 function onPhotos(event: Event, slot: string): void {
   const input = event.target as HTMLInputElement
-  for (const file of Array.from(input.files ?? [])) photos.value.push({ file, url: URL.createObjectURL(file), slot })
+  for (const file of Array.from(input.files ?? [])) void draft.addPhoto(file, slot)
   input.value = ''
 }
 function removePhoto(url: string): void {
@@ -237,6 +319,8 @@ async function save(): Promise<void> {
       const positions = sectionPositions(form.value)
       await store.create(payload, photos.value.map((p) => ({ blob: p.file, section: p.slot === 'general' ? null : (positions[p.slot] ?? null) })))
     }
+    // Le rapport et ses photos sont dans la file d'envoi : le brouillon ne sert plus
+    await draft.discard().catch(() => undefined)
     const toast = await toastController.create({
       message: sync.online
         ? editing.value ? 'Rapport modifié.' : 'Rapport envoyé.'
@@ -256,7 +340,7 @@ async function save(): Promise<void> {
   <IonPage>
     <IonHeader>
       <IonToolbar>
-        <IonButtons slot="start"><IonBackButton :default-href="props.id ? `/rapports/${props.id}` : '/rapports'" text="Annuler" /></IonButtons>
+        <IonButtons slot="start"><IonBackButton :default-href="props.id ? `/rapports/${props.id}` : '/rapports'" text="Retour" /></IonButtons>
         <IonTitle>{{ props.id ? 'Modifier le rapport' : 'Nouveau rapport' }}</IonTitle>
         <IonButtons slot="end"><IonButton strong :disabled="saving || notFound" @click="save">Enregistrer</IonButton></IonButtons>
       </IonToolbar>
@@ -381,6 +465,8 @@ async function save(): Promise<void> {
         </IonList>
 
         <div v-if="error" class="ion-padding-horizontal"><IonText color="danger"><p>{{ error }}</p></IonText></div>
+        <p v-if="draft.failed.value" class="draft-state" role="alert"><IonText color="danger">Brouillon non gardé : libérez de la place sur le téléphone, ou enregistrez maintenant.</IonText></p>
+        <p v-else-if="draftTime" class="draft-state"><IonNote>Brouillon gardé à {{ draftTime }}</IonNote></p>
         <div class="ion-padding"><IonButton expand="block" type="submit" :disabled="saving">{{ editing ? 'Enregistrer les modifications' : 'Enregistrer le rapport' }}</IonButton></div>
       </form>
     </IonContent>
@@ -388,6 +474,12 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
+.draft-state {
+  margin: 0.5rem 1rem 0;
+  text-align: center;
+  font-size: 0.85rem;
+}
+
 .hours {
   display: grid;
   grid-template-columns: 1fr 1fr;
