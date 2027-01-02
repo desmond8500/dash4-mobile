@@ -262,21 +262,6 @@ async function logout(): Promise<void> {
             <IonNote v-if="!sync.online" color="warning">Réseau nécessaire.</IonNote>
           </div>
         </template>
-
-<style scoped>
-.initials {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  background: var(--ion-color-light);
-  font-weight: 600;
-}
-.row {
-  display: flex;
-  justify-content: flex-end;
-}
-</style>
       </IonList>
 
       <IonList inset>

@@ -2,7 +2,7 @@
 import ViewModeButton from '@/components/ViewModeButton.vue'
 import { useViewMode } from '@/composables/useViewMode'
 import { matches } from '@/utils/home'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   IonButton,
   IonButtons,
@@ -19,6 +19,7 @@ import {
   IonText,
   IonTitle,
   IonToolbar,
+  toastController,
   useIonRouter,
 } from '@ionic/vue'
 import {
@@ -35,7 +36,7 @@ import {
   peopleOutline,
   personOutline,
 } from 'ionicons/icons'
-import type { Task } from '@dash4/shared'
+import type { Task, TaskStatus } from '@dash4/shared'
 import { useAuthStore } from '@/stores/auth'
 import { useSyncStore } from '@/stores/sync'
 import { useTasksStore } from '@/stores/tasks'
@@ -82,8 +83,25 @@ const subtitle = (t: Task) =>
   [t.location ?? t.project?.name ?? t.client?.name, t.subtasks_count ? `${t.subtasks_done}/${t.subtasks_count} sous-tâches` : null].filter(Boolean).join(' · ')
 
 async function toggleDone(task: Task): Promise<void> {
-  await store.setStatus(task, task.status.value === 'done' ? 'todo' : 'done')
+  const previous = task.status.value
+  await store.setStatus(task, previous === 'done' ? 'todo' : 'done')
+  if (previous !== 'done') await offerUndo(task, previous)
 }
+
+/** Case touchée par erreur : « Annuler » remet la tâche dans l'état où elle était. Un seul message à la fois. */
+let undoToast: HTMLIonToastElement | null = null
+async function offerUndo(task: Task, previous: TaskStatus): Promise<void> {
+  void undoToast?.dismiss()
+  const toast = await toastController.create({
+    message: `« ${task.title} » terminée.`,
+    duration: 6000,
+    position: 'top',
+    buttons: [{ text: 'Annuler', role: 'cancel', handler: () => void store.setStatus(task, previous) }],
+  })
+  undoToast = toast
+  await toast.present()
+}
+onBeforeUnmount(() => void undoToast?.dismiss())
 
 onMounted(async () => {
   await store.load()
@@ -315,9 +333,13 @@ const initials = (name: string) =>
 }
 .check {
   flex-shrink: 0;
-  display: flex;
+  display: grid;
+  place-items: center;
+  /* Zone à toucher de 44 px au moins, sans déplacer le rond */
+  width: 2.75rem;
+  height: 2.75rem;
   padding: 0;
-  margin-top: 0.05rem;
+  margin: -0.575rem -0.625rem -0.625rem;
   border: none;
   background: none;
   font-size: 1.5rem;

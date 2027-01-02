@@ -49,6 +49,9 @@ const uploads = useUploadsStore()
 const auth = useAuthStore()
 
 const task = computed(() => store.find(Number(props.id)) ?? null)
+// Fiches projet et client : gestionnaires seulement (mêmes règles que les écrans)
+const canOpenProject = computed(() => !auth.isTechnician && auth.canAny(['projects.view', 'projects.view.own']))
+const canOpenClient = computed(() => !auth.isTechnician && auth.canAny(['clients.view', 'clients.view.own']))
 const notes = ref<Note[]>([])
 const note = ref('')
 const uploading = ref(false)
@@ -232,8 +235,19 @@ async function onPhoto(event: Event): Promise<void> {
             <IonIcon slot="start" :icon="calendarOutline" color="primary" aria-hidden="true" />
             <IonLabel color="primary">{{ task.starts_at || task.due_date ? 'Modifier les dates' : 'Planifier ou ajouter une échéance' }}</IonLabel>
           </IonItem>
-          <IonItem v-if="task.project"><IonLabel>Projet</IonLabel><IonNote slot="end">{{ task.project.name }}</IonNote></IonItem>
-          <IonItem v-if="task.client"><IonLabel>Client</IonLabel><IonNote slot="end">{{ task.client.name }}</IonNote></IonItem>
+          <!-- Libellé au-dessus de la valeur : un nom long ne le cache pas -->
+          <IonItem v-if="task.project" :router-link="canOpenProject ? { name: 'project', params: { id: task.project.id } } : undefined" :detail="canOpenProject">
+            <IonLabel class="ion-text-wrap">
+              <p>Projet</p>
+              <h3>{{ task.project.name }}</h3>
+            </IonLabel>
+          </IonItem>
+          <IonItem v-if="task.client" :router-link="canOpenClient ? { name: 'client', params: { id: task.client.id } } : undefined" :detail="canOpenClient">
+            <IonLabel class="ion-text-wrap">
+              <p>Client</p>
+              <h3>{{ task.client.name }}</h3>
+            </IonLabel>
+          </IonItem>
           <IonItem v-if="task.location ?? task.project?.address ?? task.client?.address">
             <IonLabel class="ion-text-wrap">
               <p>Lieu</p>
@@ -245,8 +259,10 @@ async function onPhoto(event: Event): Promise<void> {
             <IonLabel>Itinéraire</IonLabel>
           </IonItem>
           <IonItem v-if="task.assignees?.length">
-            <IonLabel>Avec</IonLabel>
-            <IonNote slot="end">{{ task.assignees.map((a) => a.full_name).join(', ') }}</IonNote>
+            <IonLabel class="ion-text-wrap">
+              <p>Avec</p>
+              <h3>{{ task.assignees.map((a) => a.full_name).join(', ') }}</h3>
+            </IonLabel>
           </IonItem>
         </IonList>
 

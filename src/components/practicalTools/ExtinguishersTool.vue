@@ -183,7 +183,7 @@ h2 {
 }
 
 .card.yes .fit {
-  color: var(--ion-color-success);
+  color: var(--tyto-success-text);
 }
 
 .card.limited .fit {

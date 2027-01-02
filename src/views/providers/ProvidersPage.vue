@@ -81,6 +81,6 @@ const { visible, hasMore, more } = useProgressive(list, () => search.value)
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  color: var(--ion-color-success);
+  color: var(--tyto-success-text);
 }
 </style>

@@ -2,17 +2,18 @@
 
 Onglet **Tâches**. Un technicien y voit les tâches qui lui sont affectées ; un gestionnaire, celles de l'équipe selon ses droits.
 
-<!-- mots-clés : tâche, intervention, sous-tâche, ajouter une sous-tâche, renommer, supprimer, planning, semaine, itinéraire, priorité, urgente, affecter, rapport -->
+<!-- mots-clés : tâche, intervention, sous-tâche, ajouter une sous-tâche, renommer, supprimer, planning, semaine, itinéraire, priorité, urgente, terminer, annuler, affecter, rapport -->
 
 ## Liste et planning
 
 - Recherche par tâche, projet ou personne ; **Trier par** échéance, priorité…
 - Les tâches **urgentes** sont signalées.
+- **Terminer** une tâche : touchez le rond à gauche. Un message s'affiche quelques secondes : **Annuler** la remet dans son état d'avant.
 - **Planning de la semaine** : vos tâches jour par jour.
 
 ## Fiche d'une tâche
 
-- **Quand** (début, fin, échéance), **Avec** (personnes affectées), **Projet** et **Client**.
+- **Quand** (début, fin, échéance), **Avec** (personnes affectées), **Projet** et **Client** (un gestionnaire les touche pour ouvrir leur fiche).
 - **Itinéraire** vers le lieu de la tâche.
 - **Sous-tâches** à cocher.
 - **Ajouter une sous-tâche** : champ en bas de la liste, puis **Ajouter**.

@@ -43,8 +43,8 @@ export default defineConfig({
   },
   server: { port: 8100 },
   test: {
-    // Le contraste du thème Tabler est vérifié sur la vraie feuille de style
-    css: { include: [/tabler\.css/] },
+    // Le contraste des thèmes est vérifié sur les vraies feuilles de style
+    css: { include: [/tabler\.css/, /variables\.css/] },
     environment: 'jsdom',
   },
 })

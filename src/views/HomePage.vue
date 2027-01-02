@@ -554,7 +554,7 @@ async function refreshPage(): Promise<void> {
   color: var(--ion-color-medium);
 }
 .stat-hint.up {
-  color: var(--ion-color-success);
+  color: var(--tyto-success-text);
   font-weight: 700;
 }
 .stat-hint.down {

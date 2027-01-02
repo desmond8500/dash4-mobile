@@ -1,4 +1,5 @@
 import css from '../src/theme/tabler.css?raw'
+import variables from '../src/theme/variables.css?raw'
 import { describe, expect, it } from 'vitest'
 import { applyLightStyle, resolveChoice, storedLightStyle, THEME_CHOICES, themeChoice } from '../src/utils/theme'
 
@@ -49,5 +50,18 @@ describe('thème', () => {
     expect(contrast(color(dark, 'ion-text-color'), card)).toBeGreaterThanOrEqual(10)
     expect(contrast(color(dark, 'ion-color-medium'), card)).toBeGreaterThanOrEqual(7)
     expect(contrast(color(dark, 'ion-color-primary'), card)).toBeGreaterThanOrEqual(4.5)
+  })
+})
+
+describe('thème sombre TYTO', () => {
+  const block = variables.slice(variables.indexOf('--ion-color-step-50: #')).split('}')[0]!
+  const step = (n: number) => new RegExp(`--ion-color-step-${n}: (#[0-9a-f]{6});`).exec(block)![1]!
+
+  it('a des contours discrets, jamais la couleur de secours claire', () => {
+    for (const n of [50, 100, 150, 200, 250]) expect(contrast(step(n), '#161e1b')).toBeLessThan(3)
+  })
+
+  it('garde le texte « succès » lisible en clair', () => {
+    expect(contrast('#ffffff', /--tyto-success-text: (#[0-9a-f]{6});/.exec(variables)![1]!)).toBeGreaterThanOrEqual(7)
   })
 })
